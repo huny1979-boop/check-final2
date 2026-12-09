@@ -402,6 +402,12 @@
           <button type="button" onclick="connectToFirebase()" class="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">클라우드 서버 연동하기</button>
         </div>
       </div>
+      <div class="bg-cyan-950/25 border border-cyan-500/40 rounded-2xl p-3 flex flex-col gap-2">
+        <span class="text-xs font-black text-cyan-300">관제 시스템 파렛트 수량 연동 (별도 DB)</span>
+        <p class="text-[11px] text-slate-400">서열 관제 시스템에서 계산된 파렛트 수량(pallet_plan)을 실시간 조회합니다.</p>
+        <input id="monitor-db-url-input" type="text" placeholder="https://프로젝트-default-rtdb.firebaseio.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-[11px] font-mono text-white" />
+        <button type="button" onclick="saveAndFetchMonitorDbUrl()" class="w-full py-2 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs active:scale-95 transition">관제 DB URL 저장 및 수량 동기화</button>
+      </div>
       <button type="button" id="btn-toggle-offline" onclick="toggleForcedOffline()" class="w-full py-2 mt-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 active:scale-95 transition">지연 방지 모드 (클라우드 일시정지)</button>
       <button type="button" onclick="disconnectSyncSession()" class="w-full py-2 mt-1.5 rounded-xl bg-slate-950 text-xs font-bold text-slate-500 active:scale-95 transition">연동 영구 해제 (단독 모드)</button>
     </div>
@@ -515,6 +521,52 @@
     }
 
     function getLineMax(lineId) { const line = LINES.find(l => l.id === lineId); return line ? line.max : 20; }
+
+    // =====================================================================
+    // [관제 시스템 연동] 별도 Firebase(seoyoncnf-seq-monitor) pallet_plan 조회
+    // =====================================================================
+    let monitorPalletPlans = {};
+    const DEFAULT_MONITOR_DB_URL = "https://seoyoncnf-seq-monitor-default-rtdb.firebaseio.com";
+    function getMonitorDbUrl() {
+      return (localStorage.getItem("MONITOR_PALLET_DB_URL") || DEFAULT_MONITOR_DB_URL).replace(/\/+$/, "");
+    }
+    function safeMonitorKey(s) {
+      return String(s || "").replace(/[\.\#\$\/\[\]]/g, "_");
+    }
+    function getDynamicMax(orderTime, lineId, itemId, dayType = null) {
+      const baseMax = getLineMax(lineId);
+      if (lineId === "31" || lineId === "32") return baseMax;
+      const dt = getTargetDateByDayType(dayType || state.currentDayType || "TODAY", lineId);
+      const ot = orderTime || state.currentOrderTime || "NONE";
+      const planDay = monitorPalletPlans && monitorPalletPlans[dt];
+      const planSlot = planDay && planDay[ot];
+      const planLine = planSlot && (planSlot[lineId] || planSlot[lineId + "라인"]);
+      const planItem = planLine && (planLine[safeMonitorKey(itemId)] || planLine[itemId]);
+      if (planItem && Number(planItem.totalPallets) > 0) {
+        return Number(planItem.totalPallets);
+      }
+      return baseMax;
+    }
+    async function fetchMonitorPalletPlans(showNotice = false) {
+      try {
+        const url = `${getMonitorDbUrl()}/seoyoncnf_monitor/pallet_plan.json`;
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        monitorPalletPlans = data && typeof data === "object" ? data : {};
+        refreshCurrentScreenUI();
+        if (showNotice) showToast("관제 파렛트 수량 동기화 완료", "SUCCESS");
+      } catch (e) {
+        if (showNotice) showToast("관제 파렛트 수량 조회 실패 (URL/규칙 확인)", "ERROR");
+      }
+    }
+    function saveAndFetchMonitorDbUrl() {
+      const inp = document.getElementById("monitor-db-url-input");
+      if (inp && inp.value.trim()) {
+        localStorage.setItem("MONITOR_PALLET_DB_URL", inp.value.trim().replace(/\/+$/, ""));
+      }
+      fetchMonitorPalletPlans(true);
+    }
     
     function showToast(message, type = "INFO") {
       const toast = document.getElementById("custom-toast"), text = document.getElementById("custom-toast-text");
@@ -662,7 +714,7 @@
       state.activeSystemDate = getTodayDateStr(); ensureAllRecordsExist(); pruneOldRecords(); saveStateToStorage(); updateSoundToggleUI();
     }
 
-    function openSyncModal() { document.getElementById("sync-modal").classList.remove("hidden"); }
+    function openSyncModal() { const inp = document.getElementById("monitor-db-url-input"); if (inp) inp.value = getMonitorDbUrl(); document.getElementById("sync-modal").classList.remove("hidden"); }
     function closeSyncModal() { document.getElementById("sync-modal").classList.add("hidden"); }
     
     function updateSyncHeaderUI() {
@@ -856,8 +908,8 @@
       const b=document.getElementById("line-screen-day-badge"); b.textContent=getDayTypeLabel(state.currentDayType); b.className=state.currentDayType==="YESTERDAY"?"px-2 py-0.5 rounded-lg bg-indigo-500 text-white text-xs font-black":"px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
       let tot = 0;
       document.getElementById("line-buttons-container").innerHTML = LINES.map(line => {
-        let sc = 0; const isSp = line.id==="31"||line.id==="32", ots = isSp?[{id:"NONE"}]:ORDER_TIMES, mSeq = isSp?line.items.length*line.max:line.items.length*line.max*ORDER_TIMES.length;
-        const iP = {}; line.items.forEach(id=>{iP[id]={s:0, m:isSp?line.max:line.max*ORDER_TIMES.length};});
+        let sc = 0; const isSp = line.id==="31"||line.id==="32", ots = isSp?[{id:"NONE"}]:ORDER_TIMES;
+        let mSeq = 0; const iP = {}; line.items.forEach(id=>{ let im = 0; ots.forEach(ot=>{ im += getDynamicMax(ot.id, line.id, id, state.currentDayType); }); iP[id]={s:0, m:im}; mSeq += im; });
         let lastScanInfo = "스캔 이력 없음"; let maxTimestamp = 0;
         ots.forEach(ot=>{ line.items.forEach(id=>{ const r=ensureRecordSlot(ot.id,line.id,id,state.currentDayType); const seq=r.lastScannedSeq||0; sc+=seq; iP[id].s+=seq; 
             if(r.history && r.history.length > 0) { const lastH = r.history[r.history.length - 1]; if(lastH.timestampMs > maxTimestamp) { maxTimestamp = lastH.timestampMs; const dispSeq = isSp ? lastH.seq - 1 : lastH.seq; const otStr = (ot.id !== "NONE") ? `[${ot.id}] ` : ""; lastScanInfo = `최종 스캔: ${otStr}${id} ${dispSeq}번 (${lastH.time})`; } }
@@ -879,10 +931,10 @@
     function renderOrderTimeScreen() {
       const b=document.getElementById("order-screen-day-badge"); b.textContent=getDayTypeLabel(state.currentDayType); b.className=state.currentDayType==="YESTERDAY"?"px-2.5 py-0.5 rounded-lg bg-indigo-500 text-white text-xs font-black":"px-2.5 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
       document.getElementById("order-screen-line-badge").textContent = `${state.currentLine}라인`;
-      const lineSpec = LINES.find(l=>l.id===state.currentLine); const mPo = lineSpec.items.length * lineSpec.max;
+      const lineSpec = LINES.find(l=>l.id===state.currentLine);
       document.getElementById("order-time-buttons-container").innerHTML = ORDER_TIMES.map(ot => {
-        let sc=0, co=0; 
-        lineSpec.items.forEach(id=>{ const r=ensureRecordSlot(ot.id,state.currentLine,id,state.currentDayType); const seq=r.lastScannedSeq||0; sc+=seq; if(r.isCompleted||seq>=lineSpec.max) co++; });
+        let sc=0, co=0, mPo=0; 
+        lineSpec.items.forEach(id=>{ const dynMax = getDynamicMax(ot.id, state.currentLine, id, state.currentDayType); mPo += dynMax; const r=ensureRecordSlot(ot.id,state.currentLine,id,state.currentDayType); const seq=r.lastScannedSeq||0; sc+=seq; if(r.isCompleted||seq>=dynMax) co++; });
         const pct = Math.min(100, Math.round((sc/mPo)*100)); const isAllCompleted = (co === lineSpec.items.length);
         const boxClass = isAllCompleted ? 'border-emerald-500/80 bg-emerald-950/30' : (sc>0 ? 'border-amber-500/60 bg-slate-900' : 'border-slate-800 bg-slate-900');
         const badgeClass = isAllCompleted ? 'bg-emerald-500 text-slate-950' : (sc>0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400');
@@ -902,8 +954,9 @@
       const b=document.getElementById("item-screen-day-badge"); b.textContent=getDayTypeLabel(state.currentDayType); b.className=state.currentDayType==="YESTERDAY"?"px-2 py-0.5 rounded-lg bg-indigo-500 text-white text-xs font-black":"px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
       document.getElementById("selected-line-badge").textContent = `${state.currentLine}라인`;
       const oB=document.getElementById("item-screen-order-badge"); if(state.currentOrderTime==="NONE") oB.classList.add("hidden"); else { oB.classList.remove("hidden"); oB.textContent=state.currentOrderTime; }
-      const lineSpec = LINES.find(l=>l.id===state.currentLine); const ml = lineSpec.max;
+      const lineSpec = LINES.find(l=>l.id===state.currentLine);
       document.getElementById("item-buttons-container").innerHTML = lineSpec.items.map(itemId => {
+        const ml = getDynamicMax(state.currentOrderTime, state.currentLine, itemId, state.currentDayType);
         const item = ITEMS.find(it=>it.id===itemId), r = ensureRecordSlot(state.currentOrderTime,state.currentLine,itemId,state.currentDayType);
         const lS = r.lastScannedSeq||0, isF = lS>=ml, isM = r.isCompleted, dM = isM?lS:ml, isC = isF||isM, nS = isC?dM:lS+1, pct = dM===0?(isC?100:0):Math.min(100,Math.round((lS/dM)*100));
         const dispNs = (state.currentLine === "31" || state.currentLine === "32") ? (isC ? dM - 1 : nS - 1) : nS;
@@ -968,7 +1021,7 @@
       const r = ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
       let lS = r.lastScannedSeq||0;
-      const ml = getLineMax(state.currentLine);
+      const ml = getDynamicMax(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
       
       const isF = isSp ? false : (lS >= ml); 
       const isM = r.isCompleted;
@@ -1126,7 +1179,7 @@
       const r = ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
       if(r.isCompleted) return showScanFeedbackOverlay("PASS", "완료된 오더입니다", "스캔완료가 해제되어야 스캔 가능합니다.");
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
-      const ml = getLineMax(state.currentLine);
+      const ml = getDynamicMax(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
       let lS = r.lastScannedSeq || 0;
       
       if(!isSp && lS >= ml) return showScanFeedbackOverlay("COMPLETE", "목표수량 모두 완료", "스캔을 종료합니다.");
@@ -1177,7 +1230,7 @@
     function updateBottomButtonsContext() {
       const pt=document.getElementById("btn-pass-text"), rt=document.getElementById("btn-reset-text");
       if(state.screen==="SCANNER"&&state.currentLine&&state.currentItem) {
-        const r=ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType), ml=getLineMax(state.currentLine);
+        const r=ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType), ml=getDynamicMax(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
         const ls=r.lastScannedSeq||0;
         const isSp = (state.currentLine === "31" || state.currentLine === "32"); 
         const dispNext = isSp ? (ls % ml) : ls + 1;
@@ -1205,7 +1258,7 @@
     
     function executePassLogic() {
       const r=ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
-      const ml=getLineMax(state.currentLine);
+      const ml=getDynamicMax(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
       let ls = r.lastScannedSeq||0;
       
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
@@ -1478,6 +1531,8 @@
       requestWakeLock();
       
       setTimeout(() => connectToFirebase(), 1000);
+      fetchMonitorPalletPlans(false);
+      setInterval(() => fetchMonitorPalletPlans(false), 30000);
       window.addEventListener("online", () => { if (syncRole !== "CLOUD") connectToFirebase(); });
       
       history.pushState(null, null, location.href);
