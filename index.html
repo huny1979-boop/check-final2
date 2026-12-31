@@ -6,13 +6,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>파렛트 순번 투입 (클라우드 경량화 + 안정화 스캐너)</title>
+  <title>파렛트 순번 투입 (관제 연동 + 저트래픽 클라우드)</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -120,7 +121,17 @@
             <div id="home-live-clock" class="text-xs font-mono font-black text-cyan-400 mt-0.5">--:--:--</div>
           </div>
         </div>
-        <button type="button" onclick="openHistoryExportModal()" class="mt-3 w-full py-2.5 px-3 rounded-xl bg-slate-950/90 hover:bg-slate-950 border border-amber-500/40 flex items-center justify-between text-xs transition active:scale-[0.99]">
+
+        <!-- 관제프로그램(seoyoncnf-seq-monitor) 실시간 연동 상태 바 -->
+        <button type="button" id="home-monitor-status-bar" onclick="openSyncModal()" class="mt-2.5 w-full py-2 px-3 rounded-xl bg-slate-950/90 hover:bg-slate-950 border border-slate-700 flex items-center justify-between text-xs transition active:scale-[0.99]">
+          <span class="flex items-center gap-2 font-bold min-w-0">
+            <span id="home-monitor-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span id="home-monitor-text" class="text-slate-200 truncate">관제 계획 연동: 로그인 필요</span>
+          </span>
+          <span id="home-monitor-badge" class="px-2 py-0.5 rounded-lg bg-slate-800 text-cyan-300 font-black text-[10px] shrink-0">로그인 ▶</span>
+        </button>
+
+        <button type="button" onclick="openHistoryExportModal()" class="mt-2 w-full py-2.5 px-3 rounded-xl bg-slate-950/90 hover:bg-slate-950 border border-amber-500/40 flex items-center justify-between text-xs transition active:scale-[0.99]">
           <span class="flex items-center gap-2 font-bold text-amber-300">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span>전체 스캔이력 확인 및 메신저 다운로드</span>
@@ -240,7 +251,14 @@
             <div id="scan-expected-seq-display" onclick="handleSeqTripleClick()" class="text-2xl font-black text-cyan-400 leading-none mt-0.5">1<span class="text-xs font-bold text-slate-400 ml-0.5">/ 20번</span></div>
           </div>
         </div>
-        <div class="mt-2.5 pt-2 border-t border-slate-800 flex items-center justify-between gap-2 text-xs">
+
+        <!-- 관제 계획 연동 정보 배너 -->
+        <div id="scan-monitor-plan-bar" class="mt-2 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-[11px]">
+          <span id="scan-monitor-plan-label" class="font-bold text-slate-400 truncate">관제 목표: 기본 20PLT</span>
+          <span id="scan-monitor-plan-badge" class="px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 font-black text-[10px] shrink-0">기본값</span>
+        </div>
+
+        <div class="mt-2 pt-2 border-t border-slate-800 flex items-center justify-between gap-2 text-xs">
           <span class="text-slate-400 font-medium shrink-0">목표 QR:</span>
           <code id="scan-expected-qr-code" class="font-mono text-[11px] text-cyan-300 bg-slate-950 px-2 py-1 rounded-lg border border-slate-800 truncate flex-1 text-right">--</code>
         </div>
@@ -387,28 +405,58 @@
     </div>
   </div>
 
-  <!-- 클라우드(Firebase) 연동 모달 -->
-  <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl flex flex-col gap-3">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="text-base font-black text-white">클라우드 24시간 연동 (저트래픽)</h3>
+  <!-- 클라우드 + 관제프로그램 멀티앱 연동 모달 -->
+  <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-sm max-h-[92dvh] overflow-y-auto bg-slate-900 border border-slate-700 rounded-3xl p-4 shadow-2xl flex flex-col gap-3">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <h3 class="text-base font-black text-white">클라우드 · 관제 연동 설정</h3>
         <button type="button" onclick="closeSyncModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
       </div>
+
+      <!-- ① 관제프로그램 읽기 전용 연동 섹션 (seoyoncnf-seq-monitor) -->
+      <div class="bg-cyan-950/25 border border-cyan-500/40 rounded-2xl p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-cyan-300">① 서열 관제 계획 연동 (읽기전용)</span>
+          <span id="modal-monitor-badge" class="px-2 py-0.5 rounded-md bg-amber-500/20 text-[10px] font-black text-amber-300">로그인 필요</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">관제 DB의 <code class="text-cyan-300">pallet_plan / orders / pad_3f_plt_seq</code>에서 오늘 계획만 읽어 목표 파렛트 수량을 자동 반영합니다. (관제 DB 쓰기 없음)</p>
+
+        <!-- 로그인 폼 (비로그인 시 표시) -->
+        <div id="monitor-login-form" class="flex flex-col gap-2 mt-1">
+          <input id="monitor-id-input" type="text" placeholder="관제 아이디 (예: worker 또는 이메일)" autocomplete="username" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+          <input id="monitor-pw-input" type="password" placeholder="비밀번호" autocomplete="current-password" onkeydown="if(event.key==='Enter') loginMonitorAccount()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+          <button type="button" id="btn-monitor-login" onclick="loginMonitorAccount()" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs active:scale-95 transition">관제 계정 로그인 (세션 자동유지)</button>
+          <p class="text-[10px] text-slate-500">※ @ 미입력 시 자동으로 <code class="text-slate-400">@seoyoncnf.local</code> 형식으로 로그인됩니다.</p>
+        </div>
+
+        <!-- 로그인 완료 상태 (로그인 시 표시) -->
+        <div id="monitor-logged-in-box" class="hidden flex flex-col gap-2 mt-1">
+          <div id="monitor-account-info" class="text-[11px] font-mono text-emerald-300 bg-slate-950/90 rounded-lg px-2.5 py-2 border border-slate-800 break-all">로그인됨: -</div>
+          <div id="monitor-plan-stats" class="text-[10px] font-mono text-cyan-300 bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800">오늘 수신 계획: 0건 · 오더: 0건 · 31/32연번: 0건</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="refreshMonitorDataNow()" class="py-2 rounded-xl bg-cyan-600/30 hover:bg-cyan-600/40 border border-cyan-500/50 text-[11px] font-extrabold text-cyan-200 active:scale-95 transition">계획 다시 불러오기</button>
+            <button type="button" onclick="logoutMonitorAccount()" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-rose-300 active:scale-95 transition">관제 로그아웃</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ② 기존 스캔 기록 동기화 섹션 (paller-scanner) -->
       <div class="bg-emerald-950/25 border border-emerald-500/40 rounded-2xl p-3.5 flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-black text-emerald-300">중앙 데이터베이스 접속</span>
+          <span class="text-xs font-black text-emerald-300">② 스캔 기록 클라우드 (저트래픽)</span>
           <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-[10px] font-black text-emerald-300">부분 동기화 ON</span>
         </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed">변경된 1개 품목만 부분 전송·수신하여 트래픽을 99% 절감합니다. 최근 7일 데이터만 실시간 유지됩니다.</p>
+        <p class="text-[11px] text-slate-400 leading-relaxed">스캔 이력은 기존 <code class="text-emerald-300">paller-scanner</code> DB에 변경 1건씩만 부분 저장합니다.</p>
         <div id="sync-traffic-info" class="text-[10px] font-mono text-cyan-300 bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800">활성 슬롯: 0개 · 미전송 대기: 0건</div>
         <div class="flex gap-2 mt-1">
           <input id="cloud-room-input" type="text" value="5206" class="w-20 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-sm font-mono text-center text-white" readonly />
-          <button type="button" onclick="connectToFirebase(true)" class="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">클라우드 서버 연동하기</button>
+          <button type="button" onclick="connectToFirebase(true)" class="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">스캔 DB 연동하기</button>
         </div>
       </div>
-      <button type="button" onclick="cleanupOldCloudRecords(true)" class="w-full py-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/40 border border-indigo-500/50 text-xs font-extrabold text-indigo-200 active:scale-95 transition">7일 이전·빈 서버 데이터 즉시 정리</button>
-      <button type="button" id="btn-toggle-offline" onclick="toggleForcedOffline()" class="w-full py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 active:scale-95 transition">지연 방지 모드 (클라우드 일시정지)</button>
-      <button type="button" onclick="disconnectSyncSession()" class="w-full py-2 rounded-xl bg-slate-950 text-xs font-bold text-slate-500 active:scale-95 transition">연동 영구 해제 (단독 모드)</button>
+
+      <button type="button" onclick="cleanupOldCloudRecords(true)" class="w-full py-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/40 border border-indigo-500/50 text-xs font-extrabold text-indigo-200 active:scale-95 transition">7일 이전·빈 스캔DB 데이터 즉시 정리</button>
+      <button type="button" id="btn-toggle-offline" onclick="toggleForcedOffline()" class="w-full py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 active:scale-95 transition">지연 방지 모드 (스캔DB 일시정지)</button>
+      <button type="button" onclick="disconnectSyncSession()" class="w-full py-2 rounded-xl bg-slate-950 text-xs font-bold text-slate-500 active:scale-95 transition">스캔DB 연동 영구 해제 (단독 모드)</button>
     </div>
   </div>
 
@@ -448,7 +496,9 @@
 
   <script>
     // =====================================================================
-    // 💡 Firebase 설정 (저트래픽 부분 동기화 V6)
+    // 💡 Firebase 멀티 앱(Multi-App) 설정
+    //    1) 기본 앱(db): 기존 paller-scanner (스캔 기록 저장·동기화)
+    //    2) 관제 앱(monitorDb): seoyoncnf-seq-monitor (계획·오더·31/32연번 읽기전용)
     // =====================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyCmK5rqdZ7qj3rb50CPz1Vls-OsJIecTMY",
@@ -460,29 +510,71 @@
       appId: "1:601988943320:web:11093c5a1ef0b3682576ad"
     };
 
+    const monitorFirebaseConfig = {
+      apiKey: "AIzaSyD39qamBIZrbLjbeEt3MblpymhE-YPIQ-M",
+      authDomain: "seoyoncnf-seq-monitor.firebaseapp.com",
+      databaseURL: "https://seoyoncnf-seq-monitor-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "seoyoncnf-seq-monitor",
+      storageBucket: "seoyoncnf-seq-monitor.firebasestorage.app",
+      messagingSenderId: "832369364277",
+      appId: "1:832369364277:web:7a99bdd1ff54f4daf7d07c",
+      measurementId: "G-49159CVZ04"
+    };
+
     let db = null;
+    let monitorApp = null;
+    let monitorDb = null;
+    let monitorAuth = null;
+
     try {
       if (typeof firebase !== "undefined") {
         firebase.initializeApp(firebaseConfig);
         db = firebase.database();
+
+        monitorApp = firebase.initializeApp(monitorFirebaseConfig, "monitorApp");
+        monitorDb = monitorApp.database();
+        monitorAuth = monitorApp.auth();
+        if (monitorAuth && firebase.auth && firebase.auth.Auth && firebase.auth.Auth.Persistence) {
+          monitorAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        }
       }
     } catch (e) {
-      console.warn("Firebase offline or not loaded yet.", e);
+      console.warn("Firebase init warning:", e);
     }
 
     // =====================================================================
-    // 🔒 시크릿 토큰 및 방 설정
+    // 🔒 기본 상수 및 기준정보 (명세서 ⑤ PAD_PACK_LIMITS 반영)
     // =====================================================================
     const SECRET_AUTH_TOKEN = "P@LLET_SECURE_2026_!@#";
     const CLOUD_ROOM = "5206";
     const RETENTION_DAYS = 7;
+    const MONITOR_ROOT = "seoyoncnf_monitor";
+
+    const PAD_PACK_LIMITS = {
+      "11": { "F/C": 15, "F/B": 13, "R/C": 8, "R/B": 12 },
+      "12": { "F/C": 14, "F/B": 13, "R/C": 9, "R/B": 12 },
+      "22": { "F/C": 14, "F/B": 11, "R/C": 14, "R/B": 11 },
+      "23": { "3/C": 24, "3/B": 14 },
+      "31": { "F/C": 20, "F/B": 12, "R/C": 9, "R/B": 8 },
+      "32": { "F/C": 20, "F/B": 12, "R/C": 9, "R/B": 8 }
+    };
+
+    // 관제 orders 경로의 라인명 매핑 (23 -> "22-3라인")
+    const MONITOR_ORDER_LINE_NAMES = {
+      "11": ["11라인"],
+      "12": ["12라인"],
+      "22": ["22라인"],
+      "23": ["22-3라인", "23라인"],
+      "31": ["31라인"],
+      "32": ["32라인"]
+    };
 
     let wakeLock = null;
     let html5QrCode = null, isCameraRunning = false;
     let lastAcceptedQr = "", lastAcceptedTimestamp = 0, feedbackTimeoutId = null, audioCtx = null;
     let toastTimer = null;
 
-    // Firebase 저트래픽 리스너 핸들
+    // 스캔DB (paller-scanner) 저트래픽 리스너 핸들
     let cloudRef = null;
     let liveQueryRef = null;
     let pinRef = null;
@@ -492,13 +584,28 @@
     let isConnecting = false;
     let syncRole = "STANDALONE";
 
-    // 배치 UI 갱신 / 미전송 키 큐
+    // 관제DB (seoyoncnf-seq-monitor) 읽기전용 상태 및 리스너 핸들
+    let monitorUser = null;
+    let monitorPlanRef = null;
+    let monitorOrdersRef = null;
+    let monitorSeqRef = null;
+    let monitorSubscribedDate = null;
+    let monitorLoadedPastDates = new Set();
+
+    let monitorState = {
+      palletPlans: {}, // { "YYYY-MM-DD": { "08:50": { "11": { "F_C": {...} } } } }
+      orders: {},      // { "YYYY-MM-DD": { "08:50": { "11라인": {...}, "22-3라인": {...} } } }
+      pad3fSeq: {}     // { "31_FC": { nextSeq, lastOrderKey, orders, updatedAt } }
+    };
+
     let uiRefreshTimer = null;
     let dirtyKeys = new Set();
 
     const STORAGE_KEY = "PALLET_SEQ_SCANNER_STATE_V5_FIREBASE";
     const DIRTY_STORAGE_KEY = "PALLET_SEQ_DIRTY_KEYS_V6";
     const CLEANUP_DATE_KEY = "PALLET_SEQ_LAST_CLEANUP_V6";
+    const MONITOR_CACHE_KEY = "PALLET_SEQ_MONITOR_CACHE_V1";
+    const MONITOR_LAST_ID_KEY = "PALLET_SEQ_MONITOR_LAST_ID_V1";
 
     let state = {
       screen: "HOME", currentDayType: "TODAY", currentOrderTime: null, currentLine: null, currentItem: null,
@@ -585,6 +692,422 @@
       };
     }
 
+    // =====================================================================
+    // 🎯 관제 계획(pallet_plan / orders / pad_3f_plt_seq) 목표 수량 산출 엔진
+    // =====================================================================
+    function getMonitorItemKey(itemId) {
+      return String(itemId || "").replace(/\//g, "_");
+    }
+
+    function getMonitor3fKey(lineId, itemId) {
+      return `${lineId}_${String(itemId || "").replace(/\//g, "")}`;
+    }
+
+    function getTargetPalletInfo(orderTime, lineId, itemId, dayType = null) {
+      const defaultMax = getLineMax(lineId);
+      const packLimit = (PAD_PACK_LIMITS[lineId] && PAD_PACK_LIMITS[lineId][itemId]) ? PAD_PACK_LIMITS[lineId][itemId] : null;
+      const dt = getTargetDateByDayType(dayType || state.currentDayType || "TODAY", lineId);
+
+      // 31 / 32라인: 상시 00~99 순환 + pad_3f_plt_seq 연번 참고 연동
+      if (lineId === "31" || lineId === "32") {
+        const seqKey = getMonitor3fKey(lineId, itemId);
+        const seqObj = monitorState.pad3fSeq && monitorState.pad3fSeq[seqKey];
+        if (seqObj && typeof seqObj === "object" && typeof seqObj.nextSeq === "number") {
+          const nextIssued = ((seqObj.nextSeq % 100) + 100) % 100;
+          const latestIssued = (nextIssued - 1 + 100) % 100;
+          const lastOrderKey = seqObj.lastOrderKey || "";
+          const lastOrderPallets = (seqObj.orders && lastOrderKey && Array.isArray(seqObj.orders[lastOrderKey]))
+            ? seqObj.orders[lastOrderKey] : [];
+          return {
+            maxPallets: defaultMax,
+            isPlanned: true,
+            source: "pad_3f_plt_seq",
+            totalOrderQty: null,
+            packLimit: packLimit,
+            orderNo: lastOrderKey || null,
+            car: null,
+            updatedAt: seqObj.updatedAt || null,
+            seqInfo: {
+              nextSeq: nextIssued,
+              latestIssuedSeq: latestIssued,
+              lastOrderKey: lastOrderKey,
+              lastOrderPallets: lastOrderPallets
+            }
+          };
+        }
+        return {
+          maxPallets: defaultMax,
+          isPlanned: false,
+          source: "default",
+          totalOrderQty: null,
+          packLimit: packLimit,
+          orderNo: null,
+          car: null,
+          updatedAt: null,
+          seqInfo: null
+        };
+      }
+
+      // 11 / 12 / 22 / 23라인: ① pallet_plan 최우선 참조
+      const safeItem = getMonitorItemKey(itemId);
+      const dayPlans = monitorState.palletPlans && monitorState.palletPlans[dt];
+      const slotPlans = dayPlans && orderTime ? dayPlans[orderTime] : null;
+      const linePlans = slotPlans ? (slotPlans[lineId] || slotPlans[String(lineId)]) : null;
+      const plan = linePlans ? linePlans[safeItem] : null;
+
+      if (plan && typeof plan === "object" && plan.totalPallets !== undefined && plan.totalPallets !== null && !isNaN(Number(plan.totalPallets))) {
+        const tp = Math.max(0, parseInt(plan.totalPallets, 10));
+        return {
+          maxPallets: tp,
+          isPlanned: true,
+          source: "pallet_plan",
+          totalOrderQty: (plan.totalOrderQty !== undefined && plan.totalOrderQty !== null) ? Number(plan.totalOrderQty) : null,
+          packLimit: (plan.packLimit !== undefined && plan.packLimit !== null) ? Number(plan.packLimit) : packLimit,
+          orderNo: plan.orderNo || null,
+          car: null,
+          updatedAt: plan.updatedAt || null,
+          seqInfo: null
+        };
+      }
+
+      // ② pallet_plan 미생성 시 orders/{날짜}/{회차}/{라인명} 폴백 산출: Math.ceil(total_qty / packLimit)
+      const dayOrders = monitorState.orders && monitorState.orders[dt];
+      const slotOrders = dayOrders && orderTime ? dayOrders[orderTime] : null;
+      if (slotOrders && typeof slotOrders === "object") {
+        const candidateNames = MONITOR_ORDER_LINE_NAMES[lineId] || [`${lineId}라인`];
+        let ord = null;
+        for (let i = 0; i < candidateNames.length; i++) {
+          if (slotOrders[candidateNames[i]]) { ord = slotOrders[candidateNames[i]]; break; }
+        }
+        if (ord && typeof ord === "object" && ord.total_qty !== undefined && ord.total_qty !== null) {
+          const qty = Math.max(0, Number(ord.total_qty) || 0);
+          const limit = packLimit || 1;
+          const calcPallets = qty > 0 ? Math.ceil(qty / limit) : 0;
+          return {
+            maxPallets: calcPallets,
+            isPlanned: true,
+            source: "orders",
+            totalOrderQty: qty,
+            packLimit: limit,
+            orderNo: ord.order_no || null,
+            car: ord.car || null,
+            updatedAt: ord.deployed_at || null,
+            seqInfo: null
+          };
+        }
+      }
+
+      // ③ 관제 미수신 시 기존 기본값(20) 안전 폴백
+      return {
+        maxPallets: defaultMax,
+        isPlanned: false,
+        source: "default",
+        totalOrderQty: null,
+        packLimit: packLimit,
+        orderNo: null,
+        car: null,
+        updatedAt: null,
+        seqInfo: null
+      };
+    }
+
+    function get3fRemainingToMonitor(lastScannedSeq, seqInfo) {
+      if (!seqInfo || typeof seqInfo.nextSeq !== "number") return null;
+      const nextScanDisp = (lastScannedSeq || 0) % 100;
+      const diff = (seqInfo.nextSeq - nextScanDisp + 100) % 100;
+      if (diff === 0) return { status: "DONE", count: 0, nextScanDisp };
+      if (diff <= 50) return { status: "REMAIN", count: diff, nextScanDisp };
+      return { status: "AHEAD", count: 100 - diff, nextScanDisp };
+    }
+
+    // =====================================================================
+    // 🔐 관제 Firebase(seoyoncnf-seq-monitor) 인증 및 읽기전용 저트래픽 구독
+    // =====================================================================
+    function saveMonitorCacheToStorage() {
+      try {
+        const keepDates = new Set([getTodayDateStr(), getYesterdayDateStr()]);
+        const compactPlans = {};
+        const compactOrders = {};
+        for (const d in monitorState.palletPlans) {
+          if (keepDates.has(d)) compactPlans[d] = monitorState.palletPlans[d];
+        }
+        for (const d in monitorState.orders) {
+          if (keepDates.has(d)) compactOrders[d] = monitorState.orders[d];
+        }
+        localStorage.setItem(MONITOR_CACHE_KEY, JSON.stringify({
+          palletPlans: compactPlans,
+          orders: compactOrders,
+          pad3fSeq: monitorState.pad3fSeq
+        }));
+      } catch (e) {}
+    }
+
+    function loadMonitorCacheFromStorage() {
+      try {
+        const raw = localStorage.getItem(MONITOR_CACHE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.palletPlans && typeof p.palletPlans === "object") monitorState.palletPlans = p.palletPlans;
+          if (p.orders && typeof p.orders === "object") monitorState.orders = p.orders;
+          if (p.pad3fSeq && typeof p.pad3fSeq === "object") monitorState.pad3fSeq = p.pad3fSeq;
+        }
+        const lastId = localStorage.getItem(MONITOR_LAST_ID_KEY);
+        const idInput = document.getElementById("monitor-id-input");
+        if (lastId && idInput) idInput.value = lastId;
+      } catch (e) {}
+    }
+
+    function detachMonitorListeners() {
+      if (monitorPlanRef) { monitorPlanRef.off(); monitorPlanRef = null; }
+      if (monitorOrdersRef) { monitorOrdersRef.off(); monitorOrdersRef = null; }
+      if (monitorSeqRef) { monitorSeqRef.off(); monitorSeqRef = null; }
+      monitorSubscribedDate = null;
+    }
+
+    function countTodayMonitorItems() {
+      const todayStr = getTodayDateStr();
+      let planCnt = 0, orderCnt = 0, seqCnt = 0;
+      const dp = monitorState.palletPlans[todayStr];
+      if (dp && typeof dp === "object") {
+        Object.values(dp).forEach(slotObj => {
+          if (slotObj && typeof slotObj === "object") {
+            Object.values(slotObj).forEach(lineObj => {
+              if (lineObj && typeof lineObj === "object") planCnt += Object.keys(lineObj).length;
+            });
+          }
+        });
+      }
+      const doObj = monitorState.orders[todayStr];
+      if (doObj && typeof doObj === "object") {
+        Object.values(doObj).forEach(slotObj => {
+          if (slotObj && typeof slotObj === "object") orderCnt += Object.keys(slotObj).length;
+        });
+      }
+      if (monitorState.pad3fSeq && typeof monitorState.pad3fSeq === "object") {
+        seqCnt = Object.keys(monitorState.pad3fSeq).length;
+      }
+      return { planCnt, orderCnt, seqCnt };
+    }
+
+    function updateMonitorAuthUI() {
+      const homeDot = document.getElementById("home-monitor-dot");
+      const homeText = document.getElementById("home-monitor-text");
+      const homeBadge = document.getElementById("home-monitor-badge");
+      const modalBadge = document.getElementById("modal-monitor-badge");
+      const loginForm = document.getElementById("monitor-login-form");
+      const loggedInBox = document.getElementById("monitor-logged-in-box");
+      const accInfo = document.getElementById("monitor-account-info");
+      const planStats = document.getElementById("monitor-plan-stats");
+
+      const stats = countTodayMonitorItems();
+
+      if (monitorUser) {
+        const displayId = (monitorUser.email || "").replace("@seoyoncnf.local", "");
+        if (homeDot) homeDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0";
+        if (homeText) homeText.textContent = `관제 계획 연동중 (${displayId}) · 계획 ${stats.planCnt} · 오더 ${stats.orderCnt}`;
+        if (homeBadge) {
+          homeBadge.textContent = "연동중";
+          homeBadge.className = "px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-black text-[10px] shrink-0";
+        }
+        if (modalBadge) {
+          modalBadge.textContent = "실시간 연동중";
+          modalBadge.className = "px-2 py-0.5 rounded-md bg-emerald-500/20 text-[10px] font-black text-emerald-300";
+        }
+        if (loginForm) loginForm.classList.add("hidden");
+        if (loggedInBox) loggedInBox.classList.remove("hidden");
+        if (accInfo) accInfo.textContent = `계정: ${monitorUser.email || "-"} (읽기전용)`;
+        if (planStats) planStats.textContent = `오늘 계획: ${stats.planCnt}건 · 오더: ${stats.orderCnt}건 · 31/32연번: ${stats.seqCnt}건`;
+      } else {
+        if (homeDot) homeDot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0";
+        if (homeText) homeText.textContent = "관제 계획 연동: 로그인 필요 (목표 파렛트 자동반영)";
+        if (homeBadge) {
+          homeBadge.textContent = "로그인 ▶";
+          homeBadge.className = "px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-[10px] shrink-0";
+        }
+        if (modalBadge) {
+          modalBadge.textContent = "로그인 필요";
+          modalBadge.className = "px-2 py-0.5 rounded-md bg-amber-500/20 text-[10px] font-black text-amber-300";
+        }
+        if (loginForm) loginForm.classList.remove("hidden");
+        if (loggedInBox) loggedInBox.classList.add("hidden");
+      }
+    }
+
+    function scheduleMonitorUIRefresh() {
+      saveMonitorCacheToStorage();
+      updateMonitorAuthUI();
+      if (uiRefreshTimer) clearTimeout(uiRefreshTimer);
+      uiRefreshTimer = setTimeout(() => {
+        refreshCurrentScreenUI();
+      }, 120);
+    }
+
+    // ★ 트래픽 필수 규칙 준수: 실시간 구독은 반드시 오늘 날짜(YYYY-MM-DD) 경로까지만!
+    function rebindMonitorLiveListeners() {
+      if (!monitorDb || !monitorUser) return;
+      detachMonitorListeners();
+
+      const todayStr = getTodayDateStr();
+      monitorSubscribedDate = todayStr;
+      if (!monitorState.palletPlans[todayStr]) monitorState.palletPlans[todayStr] = {};
+      if (!monitorState.orders[todayStr]) monitorState.orders[todayStr] = {};
+
+      // ① 오늘 날짜 pallet_plan 부분 구독 (child_added / child_changed / child_removed)
+      monitorPlanRef = monitorDb.ref(`${MONITOR_ROOT}/pallet_plan/${todayStr}`);
+      monitorPlanRef.on('child_added', (snap) => {
+        if (!snap.key) return;
+        monitorState.palletPlans[todayStr][snap.key] = snap.val() || {};
+        scheduleMonitorUIRefresh();
+      });
+      monitorPlanRef.on('child_changed', (snap) => {
+        if (!snap.key) return;
+        monitorState.palletPlans[todayStr][snap.key] = snap.val() || {};
+        scheduleMonitorUIRefresh();
+      });
+      monitorPlanRef.on('child_removed', (snap) => {
+        if (snap.key && monitorState.palletPlans[todayStr]) {
+          delete monitorState.palletPlans[todayStr][snap.key];
+          scheduleMonitorUIRefresh();
+        }
+      });
+
+      // ② 오늘 날짜 orders 요약 부분 구독 (order_rows는 용량이 크므로 절대 구독하지 않음)
+      monitorOrdersRef = monitorDb.ref(`${MONITOR_ROOT}/orders/${todayStr}`);
+      monitorOrdersRef.on('child_added', (snap) => {
+        if (!snap.key) return;
+        monitorState.orders[todayStr][snap.key] = snap.val() || {};
+        scheduleMonitorUIRefresh();
+      });
+      monitorOrdersRef.on('child_changed', (snap) => {
+        if (!snap.key) return;
+        monitorState.orders[todayStr][snap.key] = snap.val() || {};
+        scheduleMonitorUIRefresh();
+      });
+      monitorOrdersRef.on('child_removed', (snap) => {
+        if (snap.key && monitorState.orders[todayStr]) {
+          delete monitorState.orders[todayStr][snap.key];
+          scheduleMonitorUIRefresh();
+        }
+      });
+
+      // ③ 31/32라인 연속 파렛트 연번 (8개 초경량 키만 구독)
+      monitorSeqRef = monitorDb.ref(`${MONITOR_ROOT}/pad_3f_plt_seq`);
+      monitorSeqRef.on('child_added', (snap) => {
+        if (!snap.key) return;
+        monitorState.pad3fSeq[snap.key] = snap.val() || {};
+        scheduleMonitorUIRefresh();
+      });
+      monitorSeqRef.on('child_changed', (snap) => {
+        if (!snap.key) return;
+        monitorState.pad3fSeq[snap.key] = snap.val() || {};
+        scheduleMonitorUIRefresh();
+      });
+      monitorSeqRef.on('child_removed', (snap) => {
+        if (snap.key) {
+          delete monitorState.pad3fSeq[snap.key];
+          scheduleMonitorUIRefresh();
+        }
+      });
+
+      updateMonitorAuthUI();
+    }
+
+    // 전일 오더 진입 시에만 전일 날짜 계획을 1회성(.once)으로 가볍게 조회 (실시간 구독 안 함 -> 트래픽 보호)
+    function fetchPastMonitorDateOnce(dateStr) {
+      if (!monitorDb || !monitorUser || !dateStr || dateStr === getTodayDateStr()) return;
+      if (monitorLoadedPastDates.has(dateStr)) return;
+      monitorLoadedPastDates.add(dateStr);
+
+      Promise.all([
+        monitorDb.ref(`${MONITOR_ROOT}/pallet_plan/${dateStr}`).once('value').catch(() => null),
+        monitorDb.ref(`${MONITOR_ROOT}/orders/${dateStr}`).once('value').catch(() => null)
+      ]).then(([planSnap, ordSnap]) => {
+        let updated = false;
+        if (planSnap && planSnap.val()) {
+          monitorState.palletPlans[dateStr] = planSnap.val();
+          updated = true;
+        }
+        if (ordSnap && ordSnap.val()) {
+          monitorState.orders[dateStr] = ordSnap.val();
+          updated = true;
+        }
+        if (updated) scheduleMonitorUIRefresh();
+      });
+    }
+
+    function initMonitorAuthWatcher() {
+      if (!monitorAuth) {
+        updateMonitorAuthUI();
+        return;
+      }
+      monitorAuth.onAuthStateChanged((user) => {
+        monitorUser = user || null;
+        if (monitorUser) {
+          rebindMonitorLiveListeners();
+          if (state.currentDayType === "YESTERDAY") {
+            fetchPastMonitorDateOnce(getYesterdayDateStr());
+          }
+        } else {
+          detachMonitorListeners();
+        }
+        updateMonitorAuthUI();
+        refreshCurrentScreenUI();
+      });
+    }
+
+    function loginMonitorAccount() {
+      if (!monitorAuth) return showToast("관제 Firebase 인증 모듈이 로드되지 않았습니다.", "ERROR");
+      const idEl = document.getElementById("monitor-id-input");
+      const pwEl = document.getElementById("monitor-pw-input");
+      const btn = document.getElementById("btn-monitor-login");
+      const rawId = (idEl ? idEl.value : "").trim();
+      const pw = pwEl ? pwEl.value : "";
+
+      if (!rawId || !pw) return showToast("관제 아이디와 비밀번호를 입력하세요.", "ERROR");
+
+      const email = rawId.includes("@") ? rawId : `${rawId}@seoyoncnf.local`;
+      try { localStorage.setItem(MONITOR_LAST_ID_KEY, rawId); } catch (e) {}
+
+      if (btn) { btn.disabled = true; btn.textContent = "로그인 중..."; }
+      monitorAuth.signInWithEmailAndPassword(email, pw)
+        .then(() => {
+          if (pwEl) pwEl.value = "";
+          showToast("관제 DB에 로그인되었습니다. (세션 자동 유지)", "SUCCESS");
+        })
+        .catch((err) => {
+          let msg = "로그인 실패: 아이디 또는 비밀번호를 확인하세요.";
+          if (err && err.code === "auth/network-request-failed") msg = "네트워크 연결을 확인하세요.";
+          else if (err && err.code === "auth/too-many-requests") msg = "로그인 시도 초과. 잠시 후 다시 시도하세요.";
+          showToast(msg, "ERROR");
+        })
+        .finally(() => {
+          if (btn) { btn.disabled = false; btn.textContent = "관제 계정 로그인 (세션 자동유지)"; }
+        });
+    }
+
+    function logoutMonitorAccount() {
+      if (!monitorAuth) return;
+      detachMonitorListeners();
+      monitorLoadedPastDates.clear();
+      monitorAuth.signOut().then(() => {
+        monitorUser = null;
+        updateMonitorAuthUI();
+        refreshCurrentScreenUI();
+        showToast("관제 계정에서 로그아웃되었습니다.", "INFO");
+      }).catch(() => {});
+    }
+
+    function refreshMonitorDataNow() {
+      if (!monitorUser) return showToast("먼저 관제 계정으로 로그인하세요.", "ERROR");
+      monitorLoadedPastDates.clear();
+      rebindMonitorLiveListeners();
+      if (state.currentDayType === "YESTERDAY") fetchPastMonitorDateOnce(getYesterdayDateStr());
+      showToast("관제 계획을 새로 불러왔습니다.", "SUCCESS");
+    }
+
+    // =====================================================================
+    // 🕛 자정 롤오버 & 날짜/슬롯 관리
+    // =====================================================================
     let midnightTimer = null;
     function startMidnightRolloverWatcher() {
       const now = new Date();
@@ -605,6 +1128,10 @@
         if (syncRole === "CLOUD" && !isForcedOffline) {
           rebindLiveCloudListener();
           cleanupOldCloudRecords(false);
+        }
+        if (monitorUser) {
+          monitorLoadedPastDates.clear();
+          rebindMonitorLiveListeners();
         }
         refreshCurrentScreenUI();
         startMidnightRolloverWatcher();
@@ -662,7 +1189,6 @@
       return latestSeq;
     }
 
-    // 읽기 전용 슬롯 조회: 빈 슬롯을 state.records에 억지로 생성하지 않아 메모리/스토리지 오염 차단
     function peekRecordSlot(orderTime, lineId, itemId, dayType = null) {
       const k = getRecordKey(orderTime, lineId, itemId, dayType);
       const existing = state.records[k];
@@ -675,7 +1201,6 @@
       return { lastScannedSeq: carriedSeq, passedSeqs: [], history: [], isCompleted: false, updatedAt: 0 };
     }
 
-    // 쓰기 직전 슬롯 확보: 실제 스캔/PASS/완료 시에만 state.records[k]에 등록
     function ensureRecordSlot(orderTime, lineId, itemId, dayType = null) {
       const k = getRecordKey(orderTime, lineId, itemId, dayType);
       if (!state.records[k] || typeof state.records[k] !== "object") {
@@ -773,7 +1298,7 @@
     }
 
     // =====================================================================
-    // ☁️ Firebase 저트래픽 부분 동기화 (99% 트래픽 절감 핵심 엔진)
+    // ☁️ 스캔DB(paller-scanner) 저트래픽 부분 동기화
     // =====================================================================
     function updateSyncModalInfo() {
       const el = document.getElementById("sync-traffic-info");
@@ -787,6 +1312,7 @@
 
     function openSyncModal() {
       updateSyncModalInfo();
+      updateMonitorAuthUI();
       document.getElementById("sync-modal").classList.remove("hidden");
     }
     function closeSyncModal() { document.getElementById("sync-modal").classList.add("hidden"); }
@@ -794,23 +1320,24 @@
     function updateSyncHeaderUI() {
       const dot = document.getElementById("sync-status-dot"), text = document.getElementById("sync-status-text"), btn = document.getElementById("btn-sync-status");
       if (!dot || !text || !btn) return;
+      const monSuffix = monitorUser ? "+관제" : "";
       if (syncRole === "CLOUD") {
         if (isForcedOffline) {
           dot.className = "w-2 h-2 rounded-full bg-rose-400 animate-pulse";
-          text.textContent = "수동 차단(오프라인)";
+          text.textContent = `오프라인${monSuffix}`;
           btn.className = "px-2 py-2 rounded-xl bg-rose-950/70 border border-rose-500/50 text-[11px] font-extrabold text-rose-300 flex items-center gap-1 transition active:scale-95";
         } else if (isFirebaseConnected) {
           dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
-          text.textContent = "클라우드 연동중";
+          text.textContent = monitorUser ? "연동+관제" : "클라우드";
           btn.className = "px-2 py-2 rounded-xl bg-emerald-950/70 border border-emerald-500/50 text-[11px] font-extrabold text-emerald-300 flex items-center gap-1 transition active:scale-95";
         } else {
           dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-          text.textContent = "음영지역(오프라인)";
+          text.textContent = `음영지역`;
           btn.className = "px-2 py-2 rounded-xl bg-amber-950/70 border border-amber-500/50 text-[11px] font-extrabold text-amber-300 flex items-center gap-1 transition active:scale-95";
         }
       } else {
-        dot.className = "w-2 h-2 rounded-full bg-slate-500";
-        text.textContent = "클라우드(꺼짐)";
+        dot.className = monitorUser ? "w-2 h-2 rounded-full bg-cyan-400 animate-pulse" : "w-2 h-2 rounded-full bg-slate-500";
+        text.textContent = monitorUser ? "관제만ON" : "클라우드";
         btn.className = "px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1 transition active:scale-95";
       }
       updateSyncModalInfo();
@@ -970,14 +1497,14 @@
             else if (isRecordActive(state.records[k])) initialPayload[k] = sanitizeRecordForUpload(state.records[k]);
           }
           roomRef.set({ token: SECRET_AUTH_TOKEN, records: initialPayload }).then(() => {
-            showToast("클라우드 방 생성(최초 업로드 완료)", "SUCCESS");
+            showToast("스캔 DB 방 생성(최초 업로드 완료)", "SUCCESS");
             setupCloudListener(roomRef);
             if (isManual) closeSyncModal();
           }).catch(err => {
             if (isManual) showToast("데이터 쓰기 오류: " + err.message, "ERROR");
           });
         } else if (serverToken === SECRET_AUTH_TOKEN) {
-          if (isManual) showToast("클라우드에 저트래픽 모드로 연결되었습니다.", "SUCCESS");
+          if (isManual) showToast("스캔 DB에 저트래픽 모드로 연결되었습니다.", "SUCCESS");
           setupCloudListener(roomRef);
           if (isManual) closeSyncModal();
         } else {
@@ -987,7 +1514,7 @@
       }).catch(() => {
         isConnecting = false;
         updateSyncHeaderUI();
-        if (isManual) showToast("클라우드 연결 실패 (한도 초과 또는 네트워크 확인)", "ERROR");
+        if (isManual) showToast("스캔 DB 연결 실패 (한도 초과 또는 네트워크 확인)", "ERROR");
       });
     }
 
@@ -1027,7 +1554,7 @@
 
     function cleanupOldCloudRecords(isManual = false) {
       if (syncRole !== "CLOUD" || !cloudRef || isForcedOffline) {
-        if (isManual) showToast("클라우드 연동 중에만 정리할 수 있습니다.", "ERROR");
+        if (isManual) showToast("스캔 DB 연동 중에만 정리할 수 있습니다.", "ERROR");
         return;
       }
       const todayStr = getTodayDateStr();
@@ -1063,7 +1590,7 @@
           if (delCount > 0) {
             cloudRef.update(updates).then(() => {
               try { localStorage.setItem(CLEANUP_DATE_KEY, todayStr); } catch (e) {}
-              if (isManual) showToast(`서버 정리 완료: 오래된/빈 데이터 ${delCount}건 삭제됨`, "SUCCESS");
+              if (isManual) showToast(`스캔DB 정리 완료: 오래된/빈 데이터 ${delCount}건 삭제됨`, "SUCCESS");
               updateSyncModalInfo();
             }).catch(() => {
               if (isManual) showToast("서버 정리 중 오류가 발생했습니다.", "ERROR");
@@ -1101,24 +1628,24 @@
       syncRole = "STANDALONE";
       updateSyncHeaderUI();
       closeSyncModal();
-      showToast("단독 모드로 전환되었습니다.", "INFO");
+      showToast("스캔 DB가 단독 모드로 전환되었습니다.", "INFO");
     }
 
     function toggleForcedOffline() {
-      if (syncRole !== "CLOUD") return showToast("클라우드 연동 중에만 사용 가능합니다.", "ERROR");
+      if (syncRole !== "CLOUD") return showToast("스캔 DB 연동 중에만 사용 가능합니다.", "ERROR");
       isForcedOffline = !isForcedOffline;
       if (isForcedOffline) {
         if (db) db.goOffline();
-        showToast("통신 지연 방지(강제 오프라인) 작동", "INFO");
+        showToast("통신 지연 방지(스캔DB 일시정지) 작동", "INFO");
       } else {
         if (db) db.goOnline();
-        showToast("클라우드 통신 재개 및 미전송 데이터 동기화 중...", "SUCCESS");
+        showToast("스캔DB 통신 재개 및 미전송 데이터 동기화 중...", "SUCCESS");
         setTimeout(() => flushDirtyKeys(), 800);
       }
       updateSyncHeaderUI();
       const btn = document.getElementById("btn-toggle-offline");
       if (btn) {
-        btn.textContent = isForcedOffline ? "통신 재개 및 동기화" : "지연 방지 모드 (클라우드 일시정지)";
+        btn.textContent = isForcedOffline ? "통신 재개 및 동기화" : "지연 방지 모드 (스캔DB 일시정지)";
         btn.className = isForcedOffline
           ? "w-full py-2.5 rounded-xl bg-cyan-600 text-xs font-black text-white active:scale-95 transition"
           : "w-full py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 active:scale-95 transition";
@@ -1143,7 +1670,7 @@
     }
 
     // =====================================================================
-    // 📱 화면 내비게이션 & 렌더링
+    // 📱 화면 내비게이션 & 렌더링 (관제 목표 수량 자동 반영)
     // =====================================================================
     function toggleSpecTable() { const w = document.getElementById("spec-table-wrapper"), l = document.getElementById("spec-toggle-label"); if (w.classList.contains("hidden")) { w.classList.remove("hidden"); l.textContent = "접기 ▲"; } else { w.classList.add("hidden"); l.textContent = "펼치기 ▼"; } }
 
@@ -1185,6 +1712,8 @@
     }
 
     function refreshCurrentScreenUI() {
+      updateSyncHeaderUI();
+      updateMonitorAuthUI();
       if (state.screen === "HOME") renderHomeScreen();
       else if (state.screen === "LINES") renderLineScreen();
       else if (state.screen === "ORDERS") renderOrderTimeScreen();
@@ -1211,9 +1740,16 @@
       document.getElementById("home-today-count").textContent = `${tStats.tc}건`;
       document.getElementById("home-today-history-text").textContent = `스캔 기록 ${tStats.th}건 진행중`;
       document.getElementById("home-main-history-count-badge").textContent = `${totalAll}건 기록 ▶`;
+      updateMonitorAuthUI();
     }
 
-    function selectDayOrderType(dayType) { state.currentDayType = dayType; navigateToLines(); }
+    function selectDayOrderType(dayType) {
+      state.currentDayType = dayType;
+      if (dayType === "YESTERDAY" && monitorUser) {
+        fetchPastMonitorDateOnce(getYesterdayDateStr());
+      }
+      navigateToLines();
+    }
 
     function navigateToLines() {
       stopCameraScanner();
@@ -1232,20 +1768,29 @@
         : "px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
       let tot = 0;
       document.getElementById("line-buttons-container").innerHTML = LINES.map(line => {
-        let sc = 0;
+        let sc = 0, mSeq = 0, hasPlannedLine = false;
         const isSp = line.id === "31" || line.id === "32";
         const ots = isSp ? [{ id: "NONE" }] : ORDER_TIMES;
-        const mSeq = isSp ? line.items.length * line.max : line.items.length * line.max * ORDER_TIMES.length;
         const iP = {};
-        line.items.forEach(id => { iP[id] = { s: 0, m: isSp ? line.max : line.max * ORDER_TIMES.length }; });
+        line.items.forEach(id => { iP[id] = { s: 0, m: 0, planned: false, seqInfo: null }; });
         let lastScanInfo = "스캔 이력 없음";
         let maxTimestamp = 0;
+
         ots.forEach(ot => {
           line.items.forEach(id => {
             const r = peekRecordSlot(ot.id, line.id, id, state.currentDayType);
+            const tInfo = getTargetPalletInfo(ot.id, line.id, id, state.currentDayType);
             const seq = r.lastScannedSeq || 0;
             sc += seq;
             iP[id].s += seq;
+            if (isSp) {
+              iP[id].m = line.max;
+              iP[id].seqInfo = tInfo.seqInfo;
+              if (tInfo.isPlanned) { iP[id].planned = true; hasPlannedLine = true; }
+            } else {
+              if (tInfo.isPlanned) { iP[id].planned = true; hasPlannedLine = true; }
+              iP[id].m += tInfo.maxPallets;
+            }
             if (r.history && r.history.length > 0) {
               const lastH = r.history[r.history.length - 1];
               if ((lastH.timestampMs || 0) > maxTimestamp) {
@@ -1257,19 +1802,41 @@
             }
           });
         });
+
+        line.items.forEach(id => { mSeq += iP[id].m; });
         tot += sc;
+
         const mb = line.items.map(id => {
-          const p = iP[id], iD = p.s >= p.m, iA = p.s > 0 && !iD;
+          const p = iP[id];
+          if (isSp) {
+            const rem = get3fRemainingToMonitor(p.s, p.seqInfo);
+            let rightTxt = `${p.s}/${p.m}`;
+            let st = p.s > 0 ? "bg-cyan-500/20 text-cyan-300" : "bg-slate-950 text-slate-400";
+            if (rem) {
+              if (rem.status === "DONE") { rightTxt = `발급완료`; st = "bg-emerald-500/20 text-emerald-300"; }
+              else if (rem.status === "REMAIN") { rightTxt = `잔여 ${rem.count}`; st = "bg-amber-500/20 text-amber-300"; }
+              else { rightTxt = `대기 ${String(rem.nextScanDisp).padStart(2, '0')}`; }
+            }
+            return `<div class="px-2 py-1 rounded-lg border border-slate-800 text-[11px] flex items-center justify-between ${st}"><span class="font-black">${id}</span><span class="font-mono font-bold">${rightTxt}</span></div>`;
+          }
+          const iD = p.m > 0 && p.s >= p.m, iA = p.s > 0 && !iD;
           const st = iD ? "bg-emerald-500/20 text-emerald-300" : iA ? "bg-cyan-500/20 text-cyan-300" : "bg-slate-950 text-slate-400";
           return `<div class="px-2 py-1 rounded-lg border border-slate-800 text-[11px] flex items-center justify-between ${st}"><span class="font-black">${id}</span><span class="font-mono font-bold">${p.s}/${p.m}</span></div>`;
         }).join("");
-        return `<button type="button" onclick="handleLineSelection('${line.id}')" class="w-full rounded-2xl p-4 bg-slate-900 border-2 ${sc > 0 ? 'border-blue-500/60' : 'border-slate-800'} shadow-lg flex flex-col gap-2.5 text-left active:scale-[0.99] transition-all"><div class="flex items-center justify-between w-full"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${line.accent} flex items-center justify-center text-white font-black text-lg shadow">${line.id.replace('라인', '')}</div><div><h3 class="text-lg font-black text-white">${line.name}</h3><p class="text-[11px] font-bold text-cyan-400/80 mt-0.5">${lastScanInfo}</p></div></div><div class="text-right"><span class="text-sm font-black text-cyan-400">${sc}/${mSeq}</span></div></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">${mb}</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r ${line.accent} transition-all" style="width:${Math.min(100, Math.round((sc / mSeq) * 100))}%"></div></div></button>`;
+
+        const pct = mSeq > 0 ? Math.min(100, Math.round((sc / mSeq) * 100)) : 0;
+        const planTag = hasPlannedLine ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[9px] font-black align-middle">관제연동</span>` : "";
+
+        return `<button type="button" onclick="handleLineSelection('${line.id}')" class="w-full rounded-2xl p-4 bg-slate-900 border-2 ${sc > 0 ? 'border-blue-500/60' : 'border-slate-800'} shadow-lg flex flex-col gap-2.5 text-left active:scale-[0.99] transition-all"><div class="flex items-center justify-between w-full"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${line.accent} flex items-center justify-center text-white font-black text-lg shadow">${line.id.replace('라인', '')}</div><div><h3 class="text-lg font-black text-white">${line.name}${planTag}</h3><p class="text-[11px] font-bold text-cyan-400/80 mt-0.5">${lastScanInfo}</p></div></div><div class="text-right"><span class="text-sm font-black text-cyan-400">${sc}/${mSeq}</span></div></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">${mb}</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r ${line.accent} transition-all" style="width:${pct}%"></div></div></button>`;
       }).join("");
       document.getElementById("line-screen-total-scanned").textContent = `해당 일자 전체 ${tot}건 완료`;
     }
 
     function handleLineSelection(lineId) {
       state.currentLine = lineId;
+      if (state.currentDayType === "YESTERDAY" && monitorUser) {
+        fetchPastMonitorDateOnce(getYesterdayDateStr(lineId));
+      }
       if (lineId === "31" || lineId === "32") {
         state.currentOrderTime = "NONE";
         navigateToItems();
@@ -1295,23 +1862,33 @@
         : "px-2.5 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
       document.getElementById("order-screen-line-badge").textContent = `${state.currentLine}라인`;
       const lineSpec = LINES.find(l => l.id === state.currentLine);
-      const mPo = lineSpec.items.length * lineSpec.max;
+
       document.getElementById("order-time-buttons-container").innerHTML = ORDER_TIMES.map(ot => {
-        let sc = 0, co = 0;
+        let sc = 0, co = 0, mPo = 0, hasPlan = false, allZeroPlan = true;
         lineSpec.items.forEach(id => {
           const r = peekRecordSlot(ot.id, state.currentLine, id, state.currentDayType);
+          const tInfo = getTargetPalletInfo(ot.id, state.currentLine, id, state.currentDayType);
           const seq = r.lastScannedSeq || 0;
+          const targetMax = tInfo.maxPallets;
           sc += seq;
-          if (r.isCompleted || seq >= lineSpec.max) co++;
+          mPo += targetMax;
+          if (tInfo.isPlanned) hasPlan = true;
+          if (!tInfo.isPlanned || targetMax > 0) allZeroPlan = false;
+
+          const itemDone = (tInfo.isPlanned && targetMax === 0) || !!r.isCompleted || (targetMax > 0 && seq >= targetMax);
+          if (itemDone) co++;
         });
-        const pct = Math.min(100, Math.round((sc / mPo) * 100));
+
+        const pct = mPo === 0 ? (allZeroPlan && hasPlan ? 100 : 0) : Math.min(100, Math.round((sc / mPo) * 100));
         const isAllCompleted = (co === lineSpec.items.length);
-        const boxClass = isAllCompleted ? 'border-emerald-500/80 bg-emerald-950/30' : (sc > 0 ? 'border-amber-500/60 bg-slate-900' : 'border-slate-800 bg-slate-900');
-        const badgeClass = isAllCompleted ? 'bg-emerald-500 text-slate-950' : (sc > 0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400');
-        const badgeText = isAllCompleted ? `[완료] ${ot.step}` : ot.step;
+        const boxClass = isAllCompleted ? 'border-emerald-500/80 bg-emerald-950/30' : (hasPlan ? 'border-cyan-500/60 bg-slate-900' : sc > 0 ? 'border-amber-500/60 bg-slate-900' : 'border-slate-800 bg-slate-900');
+        const badgeClass = isAllCompleted ? 'bg-emerald-500 text-slate-950' : (hasPlan ? 'bg-cyan-500 text-slate-950' : sc > 0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400');
+        const badgeText = isAllCompleted ? (allZeroPlan && hasPlan ? `[물량없음] ${ot.step}` : `[완료] ${ot.step}`) : (hasPlan ? `[관제] ${ot.step}` : ot.step);
         const titleColor = isAllCompleted ? 'text-emerald-400' : 'text-white';
-        const countColor = isAllCompleted ? 'text-emerald-400' : (sc > 0 ? 'text-cyan-400' : 'text-slate-500');
-        return `<button type="button" onclick="state.currentOrderTime='${ot.id}'; navigateToItems();" class="rounded-2xl p-3.5 border-2 ${boxClass} shadow flex flex-col justify-between text-left active:scale-95 transition-all"><div class="flex items-start justify-between w-full"><div><span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${badgeClass}">${badgeText}</span><div class="text-2xl font-black ${titleColor} mt-1 font-mono">${ot.id}</div></div><div class="text-right"><span class="text-xs font-black ${countColor}">${sc}건</span><span class="block text-[10px] ${isAllCompleted ? 'text-emerald-500' : 'text-slate-500'} mt-0.5">품목완료 ${co}/${lineSpec.items.length}</span></div></div><div class="mt-3 w-full"><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full ${isAllCompleted ? 'bg-emerald-400' : 'bg-gradient-to-r from-amber-400 to-cyan-400'} transition-all" style="width:${pct}%"></div></div></div></button>`;
+        const countColor = isAllCompleted ? 'text-emerald-400' : (sc > 0 || hasPlan ? 'text-cyan-400' : 'text-slate-500');
+        const countLabel = hasPlan ? `${sc}/${mPo}PLT` : `${sc}건`;
+
+        return `<button type="button" onclick="state.currentOrderTime='${ot.id}'; navigateToItems();" class="rounded-2xl p-3.5 border-2 ${boxClass} shadow flex flex-col justify-between text-left active:scale-95 transition-all"><div class="flex items-start justify-between w-full"><div><span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${badgeClass}">${badgeText}</span><div class="text-2xl font-black ${titleColor} mt-1 font-mono">${ot.id}</div></div><div class="text-right"><span class="text-xs font-black ${countColor}">${countLabel}</span><span class="block text-[10px] ${isAllCompleted ? 'text-emerald-500' : 'text-slate-500'} mt-0.5">품목완료 ${co}/${lineSpec.items.length}</span></div></div><div class="mt-3 w-full"><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full ${isAllCompleted ? 'bg-emerald-400' : 'bg-gradient-to-r from-amber-400 to-cyan-400'} transition-all" style="width:${pct}%"></div></div></div></button>`;
       }).join("");
     }
 
@@ -1336,21 +1913,58 @@
       else { oB.classList.remove("hidden"); oB.textContent = state.currentOrderTime; }
 
       const lineSpec = LINES.find(l => l.id === state.currentLine);
-      const ml = lineSpec.max;
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
+
       document.getElementById("item-buttons-container").innerHTML = lineSpec.items.map(itemId => {
         const item = ITEMS.find(it => it.id === itemId);
         const r = peekRecordSlot(state.currentOrderTime, state.currentLine, itemId, state.currentDayType);
+        const tInfo = getTargetPalletInfo(state.currentOrderTime, state.currentLine, itemId, state.currentDayType);
+        const ml = tInfo.maxPallets;
         const lS = r.lastScannedSeq || 0;
-        const isF = isSp ? false : (lS >= ml);
-        const isM = isSp ? false : !!r.isCompleted;
-        const dM = isM ? lS : ml;
-        const isC = isF || isM;
-        let nS = isC ? dM : lS + 1;
-        if (isSp && nS > ml) nS = 1;
+
+        if (isSp) {
+          let nS = lS + 1;
+          if (nS > ml) nS = 1;
+          const dispNs = String(nS - 1).padStart(2, '0');
+          const rem = get3fRemainingToMonitor(lS, tInfo.seqInfo);
+          let monSub = `<div class="text-[10px] font-mono text-slate-500 mt-1.5 truncate">${buildExpectedQrString(state.currentLine, itemId, nS)}</div>`;
+          let statusPill = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-black bg-cyan-500/20 text-cyan-300">대기 ${dispNs}번</span>`;
+          let borderCls = lS > 0 ? 'border-cyan-500/60' : 'border-slate-800';
+          if (rem) {
+            const latestDisp = String(tInfo.seqInfo.latestIssuedSeq).padStart(2, '0');
+            if (rem.status === "DONE") {
+              statusPill = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-black bg-emerald-500 text-slate-950">발급완료</span>`;
+              borderCls = 'border-emerald-500/70';
+              monSub = `<div class="text-[10px] font-bold text-emerald-300 mt-1.5 truncate">관제 최신 ${latestDisp}번까지 완료</div>`;
+            } else if (rem.status === "REMAIN") {
+              statusPill = `<span class="px-2 py-0.5 rounded-lg text-[11px] font-black bg-amber-400 text-slate-950">잔여 ${rem.count}PLT</span>`;
+              borderCls = 'border-amber-500/70';
+              monSub = `<div class="text-[10px] font-bold text-amber-300 mt-1.5 truncate">관제 발급 ~${latestDisp}번 (대기 ${dispNs})</div>`;
+            } else {
+              monSub = `<div class="text-[10px] font-bold text-cyan-300 mt-1.5 truncate">관제 발급 ~${latestDisp}번 (대기 ${dispNs})</div>`;
+            }
+          }
+          const pct = Math.min(100, Math.round((lS / ml) * 100));
+          return `<button type="button" onclick="navigateToScanner('${itemId}')" class="rounded-2xl p-4 bg-slate-900 border-2 ${borderCls} shadow flex flex-col justify-between text-left active:scale-95 transition-all"><div><div class="flex items-center justify-between"><span class="text-2xl font-black text-white">${item.name}</span>${statusPill}</div>${monSub}</div><div class="mt-3 pt-2 border-t border-slate-800/80 w-full"><div class="flex items-center justify-between text-xs mb-1"><span class="text-slate-400 font-medium">순환 진행</span><span class="font-extrabold text-white">${lS} / 100</span></div><div class="w-full h-2 bg-slate-950 rounded-full"><div class="h-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all" style="width:${pct}%"></div></div></div></button>`;
+        }
+
+        const isZeroPlan = tInfo.isPlanned && ml === 0;
+        const isF = !isZeroPlan && ml > 0 && lS >= ml;
+        const isM = !!r.isCompleted;
+        const isC = isZeroPlan || isF || isM;
+        const dM = isM ? Math.max(lS, tInfo.isPlanned ? ml : lS) : (isZeroPlan ? 0 : ml);
+        const nS = isC ? dM : lS + 1;
         const pct = dM === 0 ? (isC ? 100 : 0) : Math.min(100, Math.round((lS / dM) * 100));
-        const dispNs = isSp ? (nS - 1) : nS;
-        return `<button type="button" onclick="navigateToScanner('${itemId}')" class="rounded-2xl p-4 bg-slate-900 border-2 ${isC ? 'border-emerald-500/70' : lS > 0 ? 'border-cyan-500/60' : 'border-slate-800'} shadow flex flex-col justify-between text-left active:scale-95 transition-all"><div><div class="flex items-center justify-between"><span class="text-2xl font-black text-white">${item.name}</span><span class="px-2 py-0.5 rounded-lg text-[11px] font-black ${isC ? 'bg-emerald-500 text-slate-950' : 'bg-cyan-500/20 text-cyan-300'}">${isC ? '완료됨' : `대기 ${dispNs}번`}</span></div><div class="text-[10px] font-mono text-slate-500 mt-2 truncate">${!isC ? buildExpectedQrString(state.currentLine, itemId, nS) : '완료됨'}</div></div><div class="mt-3 pt-2 border-t border-slate-800/80 w-full"><div class="flex items-center justify-between text-xs mb-1"><span class="text-slate-400 font-medium">진행 순번</span><span class="font-extrabold text-white">${lS} / ${dM}번</span></div><div class="w-full h-2 bg-slate-950 rounded-full"><div class="h-full ${isC ? 'bg-emerald-400' : 'bg-gradient-to-r from-cyan-400 to-blue-500'} transition-all" style="width:${pct}%"></div></div></div></button>`;
+        const isOver = tInfo.isPlanned && lS > ml;
+
+        const pillText = isZeroPlan ? '물량없음' : isOver ? `초과 ${lS}/${ml}` : isC ? '완료됨' : `대기 ${nS}번`;
+        const pillCls = isOver ? 'bg-rose-500 text-white' : isZeroPlan ? 'bg-slate-700 text-slate-200' : isC ? 'bg-emerald-500 text-slate-950' : 'bg-cyan-500/20 text-cyan-300';
+        const borderCls = isOver ? 'border-rose-500/80' : isC ? 'border-emerald-500/70' : tInfo.isPlanned ? 'border-cyan-500/70' : lS > 0 ? 'border-cyan-500/60' : 'border-slate-800';
+        const planMeta = tInfo.isPlanned
+          ? `<div class="text-[10px] font-bold text-cyan-300/90 mt-1.5 truncate">${tInfo.source === "pallet_plan" ? "관제계획" : "오더산출"} ${ml}PLT${tInfo.totalOrderQty !== null ? ` (${tInfo.totalOrderQty}EA)` : ""}</div>`
+          : `<div class="text-[10px] font-mono text-slate-500 mt-1.5 truncate">${!isC ? buildExpectedQrString(state.currentLine, itemId, nS) : '완료됨'}</div>`;
+
+        return `<button type="button" onclick="navigateToScanner('${itemId}')" class="rounded-2xl p-4 bg-slate-900 border-2 ${borderCls} shadow flex flex-col justify-between text-left active:scale-95 transition-all"><div><div class="flex items-center justify-between"><span class="text-2xl font-black text-white">${item.name}</span><span class="px-2 py-0.5 rounded-lg text-[11px] font-black ${pillCls}">${pillText}</span></div>${planMeta}</div><div class="mt-3 pt-2 border-t border-slate-800/80 w-full"><div class="flex items-center justify-between text-xs mb-1"><span class="text-slate-400 font-medium">진행 순번</span><span class="font-extrabold text-white">${lS} / ${dM}번</span></div><div class="w-full h-2 bg-slate-950 rounded-full"><div class="h-full ${isOver ? 'bg-rose-500' : isC ? 'bg-emerald-400' : 'bg-gradient-to-r from-cyan-400 to-blue-500'} transition-all" style="width:${pct}%"></div></div></div></button>`;
       }).join("");
     }
 
@@ -1387,7 +2001,11 @@
 
       const prevOrderTime = orderTimes[currentIndex - 1];
       const prevRecord = peekRecordSlot(prevOrderTime, lineId, itemId, dayType);
-      return !!prevRecord.isCompleted || (prevRecord.lastScannedSeq || 0) >= getLineMax(lineId);
+      const prevTarget = getTargetPalletInfo(prevOrderTime, lineId, itemId, dayType);
+
+      // 관제 계획 물량이 0파렛트인 직전 회차는 자동 완료 통과
+      if (prevTarget.isPlanned && prevTarget.maxPallets === 0) return true;
+      return !!prevRecord.isCompleted || (prevRecord.lastScannedSeq || 0) >= prevTarget.maxPallets;
     }
 
     function navigateToScanner(itemId) {
@@ -1431,13 +2049,84 @@
       document.getElementById("scan-item-badge").textContent = state.currentItem;
 
       const r = peekRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+      const tInfo = getTargetPalletInfo(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
       const lS = r.lastScannedSeq || 0;
-      const ml = getLineMax(state.currentLine);
+      const ml = tInfo.maxPallets;
 
-      const isF = isSp ? false : (lS >= ml);
+      // 관제 목표 정보 배너 렌더링
+      const planBar = document.getElementById("scan-monitor-plan-bar");
+      const planLabel = document.getElementById("scan-monitor-plan-label");
+      const planBadge = document.getElementById("scan-monitor-plan-badge");
+
+      if (isSp) {
+        const rem = get3fRemainingToMonitor(lS, tInfo.seqInfo);
+        if (rem) {
+          const latestDisp = String(tInfo.seqInfo.latestIssuedSeq).padStart(2, '0');
+          const nextDisp = String(tInfo.seqInfo.nextSeq).padStart(2, '0');
+          const orderListTxt = tInfo.seqInfo.lastOrderPallets.length > 0
+            ? ` [${tInfo.seqInfo.lastOrderPallets.map(n => String(n).padStart(2, '0')).join(',')}]` : "";
+          planLabel.textContent = `관제 발급: 최신 ${latestDisp}번 (다음 ${nextDisp})${orderListTxt}`;
+          if (rem.status === "DONE") {
+            planBar.className = "mt-2 px-2.5 py-1.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center justify-between gap-2 text-[11px]";
+            planLabel.className = "font-bold text-emerald-300 truncate";
+            planBadge.className = "px-1.5 py-0.5 rounded-md bg-emerald-500 text-slate-950 font-black text-[10px] shrink-0";
+            planBadge.textContent = "발급분 완료";
+          } else if (rem.status === "REMAIN") {
+            planBar.className = "mt-2 px-2.5 py-1.5 rounded-xl bg-amber-950/40 border border-amber-500/40 flex items-center justify-between gap-2 text-[11px]";
+            planLabel.className = "font-bold text-amber-200 truncate";
+            planBadge.className = "px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 font-black text-[10px] shrink-0";
+            planBadge.textContent = `잔여 ${rem.count}PLT`;
+          } else {
+            planBar.className = "mt-2 px-2.5 py-1.5 rounded-xl bg-cyan-950/40 border border-cyan-500/40 flex items-center justify-between gap-2 text-[11px]";
+            planLabel.className = "font-bold text-cyan-300 truncate";
+            planBadge.className = "px-1.5 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-black text-[10px] shrink-0";
+            planBadge.textContent = "선행 스캔";
+          }
+        } else {
+          planBar.className = "mt-2 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-[11px]";
+          planLabel.className = "font-bold text-slate-400 truncate";
+          planLabel.textContent = monitorUser ? "관제 연번: 등록된 31/32 연번 없음" : "관제 연번: 관제 로그인 후 표시";
+          planBadge.className = "px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 font-black text-[10px] shrink-0";
+          planBadge.textContent = "00~99 순환";
+        }
+      } else if (tInfo.isPlanned) {
+        const isOver = lS > ml;
+        const srcText = tInfo.source === "pallet_plan" ? "관제계획" : "오더산출";
+        const qtyTxt = tInfo.totalOrderQty !== null ? ` · ${tInfo.totalOrderQty}EA` : "";
+        const limTxt = tInfo.packLimit ? ` (적입 ${tInfo.packLimit})` : "";
+        const ordTxt = tInfo.orderNo ? ` [${tInfo.orderNo}]` : "";
+        if (isOver) {
+          planBar.className = "mt-2 px-2.5 py-1.5 rounded-xl bg-rose-950/60 border border-rose-500/60 flex items-center justify-between gap-2 text-[11px]";
+          planLabel.className = "font-extrabold text-rose-300 truncate";
+          planLabel.textContent = `초과 투입 주의! 계획 ${ml}PLT / 현재 ${lS}번 스캔됨`;
+          planBadge.className = "px-1.5 py-0.5 rounded-md bg-rose-500 text-white font-black text-[10px] shrink-0";
+          planBadge.textContent = "초과경고";
+        } else if (r.isCompleted && lS < ml) {
+          planBar.className = "mt-2 px-2.5 py-1.5 rounded-xl bg-amber-950/50 border border-amber-500/50 flex items-center justify-between gap-2 text-[11px]";
+          planLabel.className = "font-extrabold text-amber-300 truncate";
+          planLabel.textContent = `계획 증가됨: 목표 ${ml}PLT${qtyTxt} (완료 취소 후 재개)`;
+          planBadge.className = "px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 font-black text-[10px] shrink-0";
+          planBadge.textContent = "계획변동";
+        } else {
+          planBar.className = "mt-2 px-2.5 py-1.5 rounded-xl bg-cyan-950/40 border border-cyan-500/40 flex items-center justify-between gap-2 text-[11px]";
+          planLabel.className = "font-bold text-cyan-200 truncate";
+          planLabel.textContent = `목표 ${ml}PLT${qtyTxt}${limTxt}${ordTxt}`;
+          planBadge.className = "px-1.5 py-0.5 rounded-md bg-cyan-500 text-slate-950 font-black text-[10px] shrink-0";
+          planBadge.textContent = srcText;
+        }
+      } else {
+        planBar.className = "mt-2 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-[11px]";
+        planLabel.className = "font-bold text-slate-400 truncate";
+        planLabel.textContent = monitorUser ? "관제 오더 미수신 (기본 20PLT 적용중)" : "관제 미로그인 (기본 20PLT 적용중)";
+        planBadge.className = "px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-400 font-black text-[10px] shrink-0";
+        planBadge.textContent = "기본값";
+      }
+
+      const isZeroPlan = !isSp && tInfo.isPlanned && ml === 0;
+      const isF = isSp ? false : (isZeroPlan || lS >= ml);
       const isM = isSp ? false : !!r.isCompleted;
-      const dM = isM ? lS : ml;
+      const dM = isSp ? ml : (isM ? Math.max(lS, tInfo.isPlanned ? ml : lS) : Math.max(ml, lS));
       const isC = isF || isM;
 
       let eS = isC ? dM : lS + 1;
@@ -1446,26 +2135,36 @@
       const sD = document.getElementById("scan-expected-seq-display");
       const qP = document.getElementById("scan-expected-qr-code");
 
-      if (isC) {
-        sD.innerHTML = `<span class="text-emerald-400">완료</span><span class="text-xs font-bold text-slate-400 ml-1">${isSp ? dM - 1 : dM}/${isSp ? dM - 1 : dM}번</span>`;
+      if (isZeroPlan && lS === 0) {
+        sD.innerHTML = `<span class="text-slate-300">물량없음</span><span class="text-xs font-bold text-slate-400 ml-1">0/0번</span>`;
+        qP.textContent = "계획 물량이 0파렛트입니다.";
+      } else if (isC) {
+        sD.innerHTML = `<span class="text-emerald-400">완료</span><span class="text-xs font-bold text-slate-400 ml-1">${lS}/${ml}번</span>`;
         qP.textContent = "완료된 오더입니다.";
       } else {
-        sD.innerHTML = `${isSp ? eS - 1 : eS}<span class="text-xs font-bold text-slate-400 ml-0.5">/ ${isSp ? dM - 1 : dM}번</span>`;
+        sD.innerHTML = `${isSp ? String(eS - 1).padStart(2, '0') : eS}<span class="text-xs font-bold text-slate-400 ml-0.5">/ ${isSp ? dM - 1 : dM}번</span>`;
         qP.textContent = buildExpectedQrString(state.currentLine, state.currentItem, eS);
       }
 
       document.getElementById("btn-toggle-camera-mode").textContent = state.externalScannerOnly ? "카메라 켜기" : "외장 전용(카메라 끔)";
-      document.getElementById("seq-progress-summary").textContent = `${lS} / ${dM}`;
+      document.getElementById("seq-progress-summary").textContent = isSp ? `${lS} / ${dM}` : `${lS} / ${ml}`;
 
       let gh = "";
-      for (let i = 1; i <= dM; i++) {
-        const isPa = r.passedSeqs && r.passedSeqs.includes(i);
-        const isD = i <= lS;
-        const isT = !isC && i === eS;
-        const bc = isD
-          ? (isPa ? "bg-amber-500 text-slate-950 border-amber-300 shadow" : "bg-emerald-500 text-slate-950 border-emerald-300 shadow")
-          : isT ? "bg-cyan-500/25 border-cyan-400 text-cyan-300 animate-pulse" : "bg-slate-950 border-slate-800 text-slate-500";
-        gh += `<div class="h-8 rounded-lg border flex items-center justify-center text-[10px] font-mono ${bc}">${isSp ? i - 1 : i}</div>`;
+      if (dM === 0) {
+        gh = `<div class="col-span-10 text-xs text-slate-500 text-center py-2">계획 파렛트 0건</div>`;
+      } else {
+        for (let i = 1; i <= dM; i++) {
+          const isPa = r.passedSeqs && r.passedSeqs.includes(i);
+          const isD = i <= lS;
+          const isOverBox = !isSp && tInfo.isPlanned && i > ml;
+          const isT = !isC && i === eS;
+          const bc = isOverBox
+            ? "bg-rose-600 text-white border-rose-300 shadow"
+            : isD
+              ? (isPa ? "bg-amber-500 text-slate-950 border-amber-300 shadow" : "bg-emerald-500 text-slate-950 border-emerald-300 shadow")
+              : isT ? "bg-cyan-500/25 border-cyan-400 text-cyan-300 animate-pulse" : "bg-slate-950 border-slate-800 text-slate-500";
+          gh += `<div class="h-8 rounded-lg border flex items-center justify-center text-[10px] font-mono ${bc}">${isSp ? String(i - 1).padStart(2, '0') : i}</div>`;
+        }
       }
       document.getElementById("pallet-grid").innerHTML = gh;
 
@@ -1474,7 +2173,7 @@
       document.getElementById("history-count-label").textContent = `총 ${hA.length}건`;
       if (hA.length === 0) hL.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">기록이 없습니다.</div>`;
       else hL.innerHTML = hA.map(h => {
-        const dispSeq = isSp ? h.seq - 1 : h.seq;
+        const dispSeq = isSp ? String(h.seq - 1).padStart(2, '0') : h.seq;
         return `<div class="rounded-xl px-2.5 py-2 bg-slate-950 border border-slate-800/90 flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2 min-w-0"><span class="px-1.5 py-0.5 rounded font-black text-[10px] shrink-0 ${h.status === "OK" ? "bg-emerald-500 text-slate-950" : h.status === "PASS" ? "bg-amber-400 text-slate-950" : "bg-rose-500 text-white"}">${dispSeq}번 ${h.status === "OK" ? "정상" : h.status}</span><span class="font-mono text-[11px] text-slate-300 truncate">${h.qr}</span></div><span class="text-[10px] font-mono text-cyan-400 shrink-0">${h.time}</span></div>`;
       }).join("");
 
@@ -1496,6 +2195,10 @@
 
       document.addEventListener("click", (e) => {
         if (!isIOS && state.screen === "SCANNER") {
+          const modalOpen = !document.getElementById("sync-modal").classList.contains("hidden")
+            || !document.getElementById("pin-modal").classList.contains("hidden")
+            || !document.getElementById("history-export-modal").classList.contains("hidden");
+          if (modalOpen) return;
           const tag = e.target ? e.target.tagName : "";
           if (tag !== "BUTTON" && tag !== "SELECT" && tag !== "INPUT") {
             if (catcher) catcher.focus();
@@ -1598,12 +2301,21 @@
 
       const key = getRecordKey(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
       const r = ensureRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+      const tInfo = getTargetPalletInfo(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
-      if (!isSp && r.isCompleted) return showScanFeedbackOverlay("PASS", "완료된 오더입니다", "스캔완료가 해제되어야 스캔 가능합니다.");
+      const ml = tInfo.maxPallets;
 
-      const ml = getLineMax(state.currentLine);
+      if (!isSp && tInfo.isPlanned && ml === 0) {
+        return showScanFeedbackOverlay("PASS", "계획 물량 없음 (0PLT)", "해당 오더는 투입 물량이 없습니다.");
+      }
+      if (!isSp && r.isCompleted) {
+        return showScanFeedbackOverlay("PASS", "완료된 오더입니다", "스캔완료가 해제되어야 스캔 가능합니다.");
+      }
+
       const lS = r.lastScannedSeq || 0;
-      if (!isSp && lS >= ml) return showScanFeedbackOverlay("COMPLETE", "목표수량 모두 완료", "스캔을 종료합니다.");
+      if (!isSp && lS >= ml) {
+        return showScanFeedbackOverlay("COMPLETE", `목표수량(${ml}PLT) 모두 완료`, "초과 투입이 차단되었습니다.");
+      }
 
       let eS = lS + 1;
       if (isSp && eS > ml) {
@@ -1615,8 +2327,8 @@
       const p = parsePalletQr(n);
       const ts = getFormattedTimestamps();
 
-      const dispEs = isSp ? eS - 1 : eS;
-      const dispNext = isSp ? (eS % ml) : eS + 1;
+      const dispEs = isSp ? String(eS - 1).padStart(2, '0') : eS;
+      const dispNext = isSp ? String(eS % ml).padStart(2, '0') : eS + 1;
 
       if (n === eQ.toUpperCase() || (p.validFormat && p.lineId === state.currentLine && p.matchedItemId === state.currentItem && p.seqNum === eS)) {
         r.lastScannedSeq = eS;
@@ -1627,7 +2339,7 @@
         renderScannerScreenUI();
         if (!isSp && eS >= ml) {
           playSoundFeedback("COMPLETE");
-          showScanFeedbackOverlay("COMPLETE", `${dispEs}번 정상! (전체 완료)`, "투입 완료됨.");
+          showScanFeedbackOverlay("COMPLETE", `${dispEs}/${ml}번 정상! (전체 완료)`, "관제 목표 수량 투입 완료.");
         } else {
           playSoundFeedback("OK");
           showScanFeedbackOverlay("OK", `${dispEs}번 정상 (OK)`, `다음 대기: ${dispNext}번`);
@@ -1675,16 +2387,18 @@
       const pt = document.getElementById("btn-pass-text"), rt = document.getElementById("btn-reset-text");
       if (state.screen === "SCANNER" && state.currentLine && state.currentItem) {
         const r = peekRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
-        const ml = getLineMax(state.currentLine);
+        const tInfo = getTargetPalletInfo(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+        const ml = tInfo.maxPallets;
         const ls = r.lastScannedSeq || 0;
         const isSp = (state.currentLine === "31" || state.currentLine === "32");
-        const dispNext = isSp ? (ls % ml) : ls + 1;
+        const dispNext = isSp ? String(ls % ml).padStart(2, '0') : ls + 1;
 
         if (isSp) {
           pt.textContent = `${dispNext}번 PASS (관리자)`;
           rt.textContent = "무한 루프 중";
         } else {
-          pt.textContent = (r.isCompleted || ls >= ml) ? "PASS(완료)" : `${dispNext}번 PASS`;
+          const isZeroPlan = tInfo.isPlanned && ml === 0;
+          pt.textContent = (isZeroPlan || r.isCompleted || ls >= ml) ? "PASS(완료)" : `${dispNext}번 PASS`;
           rt.textContent = r.isCompleted ? "스캔완료 취소" : `${state.currentItem} 스캔완료`;
         }
       } else {
@@ -1703,11 +2417,12 @@
     function executePassLogic() {
       const key = getRecordKey(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
       const r = ensureRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
-      const ml = getLineMax(state.currentLine);
+      const tInfo = getTargetPalletInfo(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+      const ml = tInfo.maxPallets;
       const ls = r.lastScannedSeq || 0;
 
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
-      if (!isSp && (r.isCompleted || ls >= ml)) return showToast("완료된 상태입니다.", "INFO");
+      if (!isSp && ((tInfo.isPlanned && ml === 0) || r.isCompleted || ls >= ml)) return showToast("완료된 상태입니다.", "INFO");
 
       let pS = ls + 1;
       if (isSp && pS > ml) {
@@ -1721,8 +2436,8 @@
       if (!r.passedSeqs.includes(pS)) r.passedSeqs.push(pS);
 
       const ts = getFormattedTimestamps();
-      const dispPs = isSp ? pS - 1 : pS;
-      const dispNext = isSp ? (pS % ml) : pS + 1;
+      const dispPs = isSp ? String(pS - 1).padStart(2, '0') : pS;
+      const dispNext = isSp ? String(pS % ml).padStart(2, '0') : pS + 1;
 
       r.history.push({ seq: pS, status: "PASS", qr: "PASS처리", time: ts.timeStr, fullTime: ts.fullTime, timestampMs: nowMs, device: "수동입력", message: "수동 PASS" });
       saveStateToStorage();
@@ -1772,7 +2487,7 @@
     function closeConfirmModal() { document.getElementById("confirm-modal").classList.add("hidden"); }
 
     // =====================================================================
-    // 📊 최근 7일 이력 조회 및 내보내기 (날짜별 정확 매칭 수정 완료)
+    // 📊 최근 7일 이력 조회 및 내보내기
     // =====================================================================
     function populateHistoryFilterOptions() {
       const sel = document.getElementById("filter-order-time");
@@ -1876,7 +2591,7 @@
         const bc = isOk ? "bg-emerald-500 text-slate-950" : isPa ? "bg-amber-400 text-slate-950" : "bg-rose-500 text-white";
         const sl = isOk ? "정상" : isPa ? "PASS" : "NG";
         const dbc = (e.orderDate === todayStr) ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/30" : "bg-indigo-500/25 text-indigo-300 border-indigo-500/30";
-        const dispSeq = (e.lineId === "31" || e.lineId === "32") ? e.seq - 1 : e.seq;
+        const dispSeq = (e.lineId === "31" || e.lineId === "32") ? String(e.seq - 1).padStart(2, '0') : e.seq;
         return `<div class="rounded-xl p-2.5 bg-slate-900 border border-slate-800 text-xs flex flex-col gap-1"><div class="flex items-center justify-between gap-1"><div class="flex items-center gap-1.5 flex-wrap"><span class="px-1.5 py-0.5 rounded border font-black text-[10px] ${dbc}">${e.dayLabel}</span><span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black text-[10px]">${e.orderTime}</span><span class="px-1.5 py-0.5 rounded bg-blue-600/30 text-blue-200 font-black text-[10px]">${e.lineId}라인</span><span class="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-black text-[10px]">${e.itemId}</span><span class="px-1.5 py-0.5 rounded font-black text-[10px] ${bc}">${dispSeq}번 ${sl}</span></div><span class="text-[11px] font-mono font-bold text-cyan-300 shrink-0">${e.fullTime}</span></div><div class="flex items-center justify-between text-[11px] text-slate-400"><span class="truncate font-mono">${e.qr}</span><span class="text-[10px] shrink-0">${e.device}</span></div></div>`;
       }).join("");
     }
@@ -1890,7 +2605,7 @@
       ).reverse();
       const r = ["번호,오더구분,오더일자,스캔시간,발행시간,라인,품목,순번,결과,QR,단말,상세"];
       ents.forEach((e, i) => {
-        const dispSeq = (e.lineId === "31" || e.lineId === "32") ? e.seq - 1 : e.seq;
+        const dispSeq = (e.lineId === "31" || e.lineId === "32") ? String(e.seq - 1).padStart(2, '0') : e.seq;
         r.push([i + 1, `"${e.dayLabel}"`, `"${e.orderDate}"`, `"${e.fullTime}"`, `"${e.orderTime}"`, `"${e.lineId}라인"`, `"${e.itemId}"`, `${dispSeq}번`, `"${e.status === "OK" ? "정상" : e.status === "PASS" ? "PASS" : "NG"}"`, `"${String(e.qr).replace(/"/g, '""')}"`, `"${e.device}"`, `"${String(e.message).replace(/"/g, '""')}"`].join(","));
       });
       return "\uFEFF" + r.join("\r\n");
@@ -1905,7 +2620,7 @@
       ).reverse();
       const r = ["[스캔이력 보고]", "■ 출력: " + getFormattedTimestamps().fullTime, "■ 건수: " + ents.length + "건", "-----------------------"];
       ents.forEach((e, i) => {
-        const dispSeq = (e.lineId === "31" || e.lineId === "32") ? e.seq - 1 : e.seq;
+        const dispSeq = (e.lineId === "31" || e.lineId === "32") ? String(e.seq - 1).padStart(2, '0') : e.seq;
         r.push(`${i + 1}. [${e.orderDate}][${e.fullTime}] 오더:${e.orderTime} | ${e.lineId}라인 | ${e.itemId} | ${dispSeq}번 | ${e.status} | QR:${e.qr}`);
       });
       return r.join("\n");
@@ -1921,16 +2636,24 @@
     // =====================================================================
     function onGenLineChange() { const l = LINES.find(x => x.id === document.getElementById("gen-line").value), s = document.getElementById("gen-item"); s.innerHTML = l.items.map(i => `<option value="${i}">${i}</option>`).join(""); populateQrGeneratorSeqOptions(); updateGeneratedQr(); }
     function populateQrGeneratorSeqOptions() {
-      const sq = document.getElementById("gen-seq"), ml = getLineMax(document.getElementById("gen-line").value), isSp = (document.getElementById("gen-line").value === "31" || document.getElementById("gen-line").value === "32");
-      let h = ""; for (let i = 1; i <= ml; i++) { h += `<option value="${i}">${isSp ? i - 1 : i}번</option>`; } sq.innerHTML = h;
+      const lineVal = document.getElementById("gen-line").value;
+      const itemVal = document.getElementById("gen-item").value;
+      const sq = document.getElementById("gen-seq");
+      const baseMax = getLineMax(lineVal);
+      const tInfo = getTargetPalletInfo(state.currentOrderTime, lineVal, itemVal, state.currentDayType);
+      const ml = Math.max(baseMax, tInfo.maxPallets || baseMax);
+      const isSp = (lineVal === "31" || lineVal === "32");
+      let h = ""; for (let i = 1; i <= ml; i++) { h += `<option value="${i}">${isSp ? String(i - 1).padStart(2, '0') : i}번</option>`; } sq.innerHTML = h;
     }
     function openQrGeneratorModal() {
       if (state.currentLine) document.getElementById("gen-line").value = state.currentLine;
       onGenLineChange();
       if (state.currentItem && LINES.find(x => x.id === state.currentLine).items.includes(state.currentItem)) document.getElementById("gen-item").value = state.currentItem;
+      populateQrGeneratorSeqOptions();
       if (state.currentLine && state.currentItem) {
         const lastSeq = peekRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType).lastScannedSeq || 0;
-        document.getElementById("gen-seq").value = String(Math.min(getLineMax(state.currentLine), lastSeq + 1));
+        const maxOpts = document.getElementById("gen-seq").options.length || 20;
+        document.getElementById("gen-seq").value = String(Math.min(maxOpts, lastSeq + 1));
       }
       document.getElementById("qr-generator-modal").classList.remove("hidden");
       updateGeneratedQr();
@@ -1938,13 +2661,13 @@
     function closeQrGeneratorModal() { document.getElementById("qr-generator-modal").classList.add("hidden"); }
     function updateGeneratedQr() {
       const l = document.getElementById("gen-line").value, i = document.getElementById("gen-item").value, s = document.getElementById("gen-seq").value, qr = buildExpectedQrString(l, i, parseInt(s, 10));
-      const isSp = (l === "31" || l === "32"); const dispS = isSp ? parseInt(s, 10) - 1 : s;
+      const isSp = (l === "31" || l === "32"); const dispS = isSp ? String(parseInt(s, 10) - 1).padStart(2, '0') : s;
       document.getElementById("gen-card-title").textContent = `${l}라인 · ${i} · ${dispS}번`;
       document.getElementById("gen-qr-string").textContent = qr;
       const h = document.getElementById("qrcode-canvas-holder"); h.innerHTML = "";
       if (typeof QRCode !== "undefined") new QRCode(h, { text: qr, width: 150, height: 150, colorDark: "#0f172a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
     }
-    function stepGeneratedSeq(d) { const s = document.getElementById("gen-seq"), ml = getLineMax(document.getElementById("gen-line").value); let n = parseInt(s.value, 10) + d; if (n < 1) n = ml; if (n > ml) n = 1; s.value = String(n); updateGeneratedQr(); }
+    function stepGeneratedSeq(d) { const s = document.getElementById("gen-seq"), ml = s.options.length || getLineMax(document.getElementById("gen-line").value); let n = parseInt(s.value, 10) + d; if (n < 1) n = ml; if (n > ml) n = 1; s.value = String(n); updateGeneratedQr(); }
 
     // =====================================================================
     // 🔐 전역 관리자 PIN (31/32라인 PASS용, 부분 동기화)
@@ -2045,9 +2768,11 @@
 
     function initApp() {
       loadStateFromStorage();
+      loadMonitorCacheFromStorage();
       populateHistoryFilterOptions();
       setupExternalDongleScannerListener();
       startMidnightRolloverWatcher();
+      initMonitorAuthWatcher();
       updateLiveClock();
       renderHomeScreen();
       updateBottomButtonsContext();
