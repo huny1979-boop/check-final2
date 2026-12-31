@@ -6,12 +6,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f172a" />
-  <title>파렛트 순번 투입 (클라우드 + 안정화 스캐너)</title>
+  <title>파렛트 순번 투입 (클라우드 경량화 + 안정화 스캐너)</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  
+
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
@@ -23,7 +23,7 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body { font-family: 'Noto Sans KR', 'Inter', sans-serif; background-color: #0b1120; color: #f8fafc; margin: 0; padding: 0; overflow-x: hidden; min-height: 100dvh; user-select: none; }
     input, textarea, select { user-select: auto; }
-    
+
     #qr-reader { width: 100% !important; border: none !important; background: #000; overflow: hidden; border-radius: 1rem; position: relative; }
     #qr-reader video { width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 1rem; }
     #qr-reader__dashboard, #qr-reader__header_message { display: none !important; }
@@ -36,18 +36,19 @@
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-  
-        /* Select & Option Styling for Mobile Visibility & Korean Font Fix */
-    select, option { 
-      background-color: #0f172a; 
-      color: #ffffff; 
-      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", dotum, sans-serif !important; 
+
+    /* Select & Option Styling for Mobile Visibility & Korean Font Fix */
+    select, option {
+      background-color: #0f172a;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", dotum, sans-serif !important;
     }
+
     /* PIN Keypad Grid */
     .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
     .pin-btn { background: #1e293b; color: white; border-radius: 12px; padding: 15px 0; font-size: 20px; font-weight: 900; text-align: center; border: 1px solid #334155; }
     .pin-btn:active { background: #334155; transform: scale(0.95); }
-    .pin-display { font-size: 24px; font-weight: 900; tracking-widest; letter-spacing: 0.5em; text-align: center; margin-top: 10px; color: #38bdf8; height: 35px; }
+    .pin-display { font-size: 24px; font-weight: 900; letter-spacing: 0.5em; text-align: center; margin-top: 10px; color: #38bdf8; height: 35px; }
   </style>
 </head>
 <body class="flex flex-col min-h-[100dvh] bg-slate-950 text-slate-100">
@@ -56,7 +57,7 @@
 
   <div id="custom-toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] w-[92%] max-w-md px-4 py-3 rounded-2xl shadow-2xl border flex items-center justify-between gap-2 transition-all">
     <span id="custom-toast-text" class="text-xs font-extrabold">알림 메시지</span>
-    <button onclick="hideToast()" class="px-2 py-1 rounded-lg bg-slate-950/40 text-[11px] font-bold shrink-0">닫기</button>
+    <button type="button" onclick="hideToast()" class="px-2 py-1 rounded-lg bg-slate-950/40 text-[11px] font-bold shrink-0">닫기</button>
   </div>
 
   <div id="exit-modal" class="hidden fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -83,13 +84,13 @@
       </div>
 
       <div class="flex items-center gap-1 shrink-0">
-        <button onclick="openSyncModal()" id="btn-sync-status" class="px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1 transition active:scale-95">
+        <button type="button" onclick="openSyncModal()" id="btn-sync-status" class="px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1 transition active:scale-95">
           <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span><span id="sync-status-text">클라우드</span>
         </button>
-        <button onclick="openHistoryExportModal()" class="px-2 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] font-extrabold text-amber-300 flex items-center gap-1 transition active:scale-95">
+        <button type="button" onclick="openHistoryExportModal()" class="px-2 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] font-extrabold text-amber-300 flex items-center gap-1 transition active:scale-95">
           <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg><span>이력/다운</span>
         </button>
-        <button id="btn-sound-toggle" onclick="toggleSound()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95">
+        <button type="button" id="btn-sound-toggle" onclick="toggleSound()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition active:scale-95">
           <svg id="icon-sound-on" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" /></svg>
           <svg id="icon-sound-off" class="w-4 h-4 text-rose-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 9.75L19.5 12m0 0l2.25 2.25M19.5 12l-2.25 2.25m-10.5-6l4.72-4.72a.75.75 0 011.28.531V19.94a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.506-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.395C2.806 8.757 3.63 8.25 4.51 8.25H6.75z" /></svg>
         </button>
@@ -99,7 +100,7 @@
 
   <div id="midnight-toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-gradient-to-r from-indigo-600 to-cyan-600 text-white px-4 py-3 rounded-2xl shadow-2xl border border-cyan-300/50 flex items-center justify-between gap-2">
     <div class="text-xs font-extrabold">24:00 자정이 경과하여 [당일 오더] 이력이 [전일 오더]로 자동 전환되었습니다.</div>
-    <button onclick="document.getElementById('midnight-toast').classList.add('hidden')" class="px-2 py-1 rounded-lg bg-slate-950/40 text-[11px] font-bold shrink-0">닫기</button>
+    <button type="button" onclick="document.getElementById('midnight-toast').classList.add('hidden')" class="px-2 py-1 rounded-lg bg-slate-950/40 text-[11px] font-bold shrink-0">닫기</button>
   </div>
 
   <main class="flex-1 w-full max-w-md mx-auto px-3 pt-3 pb-24 flex flex-col">
@@ -119,7 +120,7 @@
             <div id="home-live-clock" class="text-xs font-mono font-black text-cyan-400 mt-0.5">--:--:--</div>
           </div>
         </div>
-        <button onclick="openHistoryExportModal()" class="mt-3 w-full py-2.5 px-3 rounded-xl bg-slate-950/90 hover:bg-slate-950 border border-amber-500/40 flex items-center justify-between text-xs transition active:scale-[0.99]">
+        <button type="button" onclick="openHistoryExportModal()" class="mt-3 w-full py-2.5 px-3 rounded-xl bg-slate-950/90 hover:bg-slate-950 border border-amber-500/40 flex items-center justify-between text-xs transition active:scale-[0.99]">
           <span class="flex items-center gap-2 font-bold text-amber-300">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             <span>전체 스캔이력 확인 및 메신저 다운로드</span>
@@ -167,7 +168,7 @@
           </div>
         </button>
       </div>
-      
+
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3">
         <button type="button" onclick="toggleSpecTable()" class="w-full flex items-center justify-between text-xs font-bold text-slate-300"><span class="flex items-center gap-1.5"><svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" /></svg>품목별 식별표 QR 규격 안내</span><span id="spec-toggle-label" class="text-cyan-400">펼치기 ▼</span></button>
         <div id="spec-table-wrapper" class="hidden mt-2.5 pt-2.5 border-t border-slate-800 text-[11px] text-slate-300 space-y-1.5">
@@ -279,10 +280,10 @@
             </label>
           </div>
         </div>
-        
+
         <div id="scan-feedback-overlay" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center p-4 text-center backdrop-blur-md transition-all"></div>
       </div>
-      
+
       <div id="last-scan-banner" class="rounded-2xl p-3 border bg-slate-900 border-slate-800 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div id="last-scan-icon" class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-400 font-black text-xs shrink-0">대기</div>
@@ -325,7 +326,6 @@
     </div>
   </footer>
 
-  
   <!-- 관리자 PIN 팝업 모달 -->
   <div id="pin-modal" class="hidden fixed inset-0 z-[110] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl flex flex-col">
@@ -334,11 +334,11 @@
         <button type="button" onclick="closePinModal()" class="p-1 rounded-xl bg-slate-800 text-slate-400 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
       </div>
       <p id="pin-modal-desc" class="text-[11px] text-slate-400 text-center mb-2">PASS 처리를 위한 비밀번호(4자리)를 입력하세요.</p>
-      
+
       <div class="bg-slate-950 rounded-xl p-3 border border-slate-800 flex items-center justify-center">
         <div id="pin-display-text" class="pin-display"></div>
       </div>
-      
+
       <div class="pin-grid">
         <button type="button" class="pin-btn" onclick="appendPin('1')">1</button>
         <button type="button" class="pin-btn" onclick="appendPin('2')">2</button>
@@ -364,7 +364,7 @@
         <button type="button" onclick="closeHistoryExportModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div><label class="text-[10px] font-bold text-slate-400 block mb-1">오더 일자</label><select id="filter-day-type" onchange="renderServerHistoryModalList()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-bold text-white"><option value="ALL">전체</option><option value="TODAY">당일</option><option value="YESTERDAY">전일</option></select></div>
+        <div><label class="text-[10px] font-bold text-slate-400 block mb-1">오더 일자</label><select id="filter-day-type" onchange="onHistoryDateFilterChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-bold text-white"><option value="ALL">전체 (최근 7일)</option></select></div>
         <div><label class="text-[10px] font-bold text-slate-400 block mb-1">오더 시간</label><select id="filter-order-time" onchange="renderServerHistoryModalList()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-bold text-white"></select></div>
         <div><label class="text-[10px] font-bold text-slate-400 block mb-1">라인</label><select id="filter-line" onchange="renderServerHistoryModalList()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-bold text-white"><option value="ALL">전체 라인</option><option value="11">11라인</option><option value="12">12라인</option><option value="22">22라인</option><option value="23">23라인</option><option value="31">31라인</option><option value="32">32라인</option></select></div>
         <div><label class="text-[10px] font-bold text-slate-400 block mb-1">판정</label><select id="filter-status" onchange="renderServerHistoryModalList()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2 py-1.5 text-xs font-bold text-white"><option value="ALL">전체</option><option value="OK">정상</option><option value="PASS">PASS</option><option value="NG">오류</option></select></div>
@@ -389,30 +389,28 @@
 
   <!-- 클라우드(Firebase) 연동 모달 -->
   <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl flex flex-col gap-3.5">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl flex flex-col gap-3">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <h3 class="text-base font-black text-white">클라우드 24시간 연동</h3>
+        <h3 class="text-base font-black text-white">클라우드 24시간 연동 (저트래픽)</h3>
         <button type="button" onclick="closeSyncModal()" class="p-1.5 rounded-xl bg-slate-800 text-slate-300 hover:text-white"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
       </div>
-      <div class="bg-emerald-950/25 border border-emerald-500/40 rounded-2xl p-3.5 flex flex-col gap-2.5 mt-2">
-        <span class="text-xs font-black text-emerald-300">중앙 데이터베이스 접속</span>
-        <p class="text-[11px] text-slate-400">시크릿 토큰을 통해 보안 인증 후, 클라우드 DB에 실시간으로 데이터를 백업하고 동기화합니다.</p>
-        <div class="flex gap-2 mt-2">
+      <div class="bg-emerald-950/25 border border-emerald-500/40 rounded-2xl p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-emerald-300">중앙 데이터베이스 접속</span>
+          <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-[10px] font-black text-emerald-300">부분 동기화 ON</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">변경된 1개 품목만 부분 전송·수신하여 트래픽을 99% 절감합니다. 최근 7일 데이터만 실시간 유지됩니다.</p>
+        <div id="sync-traffic-info" class="text-[10px] font-mono text-cyan-300 bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800">활성 슬롯: 0개 · 미전송 대기: 0건</div>
+        <div class="flex gap-2 mt-1">
           <input id="cloud-room-input" type="text" value="5206" class="w-20 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-sm font-mono text-center text-white" readonly />
-          <button type="button" onclick="connectToFirebase()" class="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">클라우드 서버 연동하기</button>
+          <button type="button" onclick="connectToFirebase(true)" class="flex-1 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs active:scale-95 transition">클라우드 서버 연동하기</button>
         </div>
       </div>
-      <div class="bg-cyan-950/25 border border-cyan-500/40 rounded-2xl p-3 flex flex-col gap-2">
-        <span class="text-xs font-black text-cyan-300">관제 시스템 파렛트 수량 연동 (별도 DB)</span>
-        <p class="text-[11px] text-slate-400">서열 관제 시스템에서 계산된 파렛트 수량(pallet_plan)을 실시간 조회합니다.</p>
-        <input id="monitor-db-url-input" type="text" placeholder="https://프로젝트-default-rtdb.firebaseio.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-[11px] font-mono text-white" />
-        <button type="button" onclick="saveAndFetchMonitorDbUrl()" class="w-full py-2 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs active:scale-95 transition">관제 DB URL 저장 및 수량 동기화</button>
-      </div>
-      <button type="button" id="btn-toggle-offline" onclick="toggleForcedOffline()" class="w-full py-2 mt-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 active:scale-95 transition">지연 방지 모드 (클라우드 일시정지)</button>
-      <button type="button" onclick="disconnectSyncSession()" class="w-full py-2 mt-1.5 rounded-xl bg-slate-950 text-xs font-bold text-slate-500 active:scale-95 transition">연동 영구 해제 (단독 모드)</button>
+      <button type="button" onclick="cleanupOldCloudRecords(true)" class="w-full py-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/40 border border-indigo-500/50 text-xs font-extrabold text-indigo-200 active:scale-95 transition">7일 이전·빈 서버 데이터 즉시 정리</button>
+      <button type="button" id="btn-toggle-offline" onclick="toggleForcedOffline()" class="w-full py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 active:scale-95 transition">지연 방지 모드 (클라우드 일시정지)</button>
+      <button type="button" onclick="disconnectSyncSession()" class="w-full py-2 rounded-xl bg-slate-950 text-xs font-bold text-slate-500 active:scale-95 transition">연동 영구 해제 (단독 모드)</button>
     </div>
   </div>
-
 
   <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 shadow-2xl">
@@ -450,7 +448,7 @@
 
   <script>
     // =====================================================================
-    // 💡 Firebase 설정
+    // 💡 Firebase 설정 (저트래픽 부분 동기화 V6)
     // =====================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyCmK5rqdZ7qj3rb50CPz1Vls-OsJIecTMY",
@@ -464,8 +462,10 @@
 
     let db = null;
     try {
-      firebase.initializeApp(firebaseConfig);
-      db = firebase.database();
+      if (typeof firebase !== "undefined") {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+      }
     } catch (e) {
       console.warn("Firebase offline or not loaded yet.", e);
     }
@@ -475,17 +475,30 @@
     // =====================================================================
     const SECRET_AUTH_TOKEN = "P@LLET_SECURE_2026_!@#";
     const CLOUD_ROOM = "5206";
+    const RETENTION_DAYS = 7;
 
     let wakeLock = null;
-    let html5QrCode = null, isCameraRunning = false, isScanCooldown = false;
+    let html5QrCode = null, isCameraRunning = false;
     let lastAcceptedQr = "", lastAcceptedTimestamp = 0, feedbackTimeoutId = null, audioCtx = null;
-    let hidBuffer = "", hidLastKeyTime = 0, hidClearTimer = null, toastTimer = null;
+    let toastTimer = null;
+
+    // Firebase 저트래픽 리스너 핸들
     let cloudRef = null;
+    let liveQueryRef = null;
+    let pinRef = null;
+    let connectedRef = null;
     let isFirebaseConnected = false;
     let isForcedOffline = false;
-    let syncRole = "STANDALONE"; 
+    let isConnecting = false;
+    let syncRole = "STANDALONE";
+
+    // 배치 UI 갱신 / 미전송 키 큐
+    let uiRefreshTimer = null;
+    let dirtyKeys = new Set();
 
     const STORAGE_KEY = "PALLET_SEQ_SCANNER_STATE_V5_FIREBASE";
+    const DIRTY_STORAGE_KEY = "PALLET_SEQ_DIRTY_KEYS_V6";
+    const CLEANUP_DATE_KEY = "PALLET_SEQ_LAST_CLEANUP_V6";
 
     let state = {
       screen: "HOME", currentDayType: "TODAY", currentOrderTime: null, currentLine: null, currentItem: null,
@@ -513,61 +526,8 @@
     async function requestWakeLock() { try { if ('wakeLock' in navigator) { wakeLock = await navigator.wakeLock.request('screen'); } } catch (err) {} }
     document.addEventListener('visibilitychange', () => { if (wakeLock !== null && document.visibilityState === 'visible') requestWakeLock(); });
 
-    function getTotalHistoryCount(records) {
-      let cnt = 0;
-      if(!records) return 0;
-      Object.values(records).forEach(r => { if(r.history) cnt += r.history.length; });
-      return cnt;
-    }
-
     function getLineMax(lineId) { const line = LINES.find(l => l.id === lineId); return line ? line.max : 20; }
 
-    // =====================================================================
-    // [관제 시스템 연동] 별도 Firebase(seoyoncnf-seq-monitor) pallet_plan 조회
-    // =====================================================================
-    let monitorPalletPlans = {};
-    const DEFAULT_MONITOR_DB_URL = "https://seoyoncnf-seq-monitor-default-rtdb.firebaseio.com";
-    function getMonitorDbUrl() {
-      return (localStorage.getItem("MONITOR_PALLET_DB_URL") || DEFAULT_MONITOR_DB_URL).replace(/\/+$/, "");
-    }
-    function safeMonitorKey(s) {
-      return String(s || "").replace(/[\.\#\$\/\[\]]/g, "_");
-    }
-    function getDynamicMax(orderTime, lineId, itemId, dayType = null) {
-      const baseMax = getLineMax(lineId);
-      if (lineId === "31" || lineId === "32") return baseMax;
-      const dt = getTargetDateByDayType(dayType || state.currentDayType || "TODAY", lineId);
-      const ot = orderTime || state.currentOrderTime || "NONE";
-      const planDay = monitorPalletPlans && monitorPalletPlans[dt];
-      const planSlot = planDay && planDay[ot];
-      const planLine = planSlot && (planSlot[lineId] || planSlot[lineId + "라인"]);
-      const planItem = planLine && (planLine[safeMonitorKey(itemId)] || planLine[itemId]);
-      if (planItem && Number(planItem.totalPallets) > 0) {
-        return Number(planItem.totalPallets);
-      }
-      return baseMax;
-    }
-    async function fetchMonitorPalletPlans(showNotice = false) {
-      try {
-        const url = `${getMonitorDbUrl()}/seoyoncnf_monitor/pallet_plan.json`;
-        const res = await fetch(url, { cache: "no-store" });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const data = await res.json();
-        monitorPalletPlans = data && typeof data === "object" ? data : {};
-        refreshCurrentScreenUI();
-        if (showNotice) showToast("관제 파렛트 수량 동기화 완료", "SUCCESS");
-      } catch (e) {
-        if (showNotice) showToast("관제 파렛트 수량 조회 실패 (URL/규칙 확인)", "ERROR");
-      }
-    }
-    function saveAndFetchMonitorDbUrl() {
-      const inp = document.getElementById("monitor-db-url-input");
-      if (inp && inp.value.trim()) {
-        localStorage.setItem("MONITOR_PALLET_DB_URL", inp.value.trim().replace(/\/+$/, ""));
-      }
-      fetchMonitorPalletPlans(true);
-    }
-    
     function showToast(message, type = "INFO") {
       const toast = document.getElementById("custom-toast"), text = document.getElementById("custom-toast-text");
       if (!toast || !text) return; text.textContent = message;
@@ -576,22 +536,52 @@
       if (toastTimer) clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.add("hidden"), 3200);
     }
     function hideToast() { document.getElementById("custom-toast").classList.add("hidden"); }
-    
-    function getDayTypeLabel(dayType) { 
-        return dayType === "YESTERDAY" ? "전일" : "당일"; 
+
+    function getDayTypeLabel(dayType) {
+      return dayType === "YESTERDAY" ? "전일" : "당일";
     }
 
     function getFormattedTimestamps() {
       const d = new Date();
-      const yy = String(d.getFullYear()).slice(-2);
-      const MM = String(d.getMonth()+1).padStart(2,'0');
-      const dd = String(d.getDate()).padStart(2,'0');
-      const hh = String(d.getHours()).padStart(2,'0');
-      const mm = String(d.getMinutes()).padStart(2,'0');
-      const ss = String(d.getSeconds()).padStart(2,'0');
+      const yyyy = d.getFullYear();
+      const MM = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
       return {
         timeStr: `${hh}:${mm}:${ss}`,
-        fullTime: `${yy}-${MM}-${dd} ${hh}:${mm}:${ss}`
+        fullTime: `${yyyy}-${MM}-${dd} ${hh}:${mm}:${ss}`
+      };
+    }
+
+    function formatDateObj(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function getTodayDateStr() { return formatDateObj(new Date()); }
+    function getDateOffsetStr(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return formatDateObj(d);
+    }
+    function getLast7DateStrs() {
+      const arr = [];
+      for (let i = 0; i < RETENTION_DAYS; i++) arr.push(getDateOffsetStr(i));
+      return arr;
+    }
+
+    function isRecordActive(rec) {
+      if (!rec || typeof rec !== "object") return false;
+      return (rec.lastScannedSeq || 0) > 0 || (Array.isArray(rec.history) && rec.history.length > 0) || rec.isCompleted === true;
+    }
+
+    function sanitizeRecordForUpload(rec) {
+      return {
+        lastScannedSeq: rec.lastScannedSeq || 0,
+        passedSeqs: Array.isArray(rec.passedSeqs) ? rec.passedSeqs : [],
+        history: Array.isArray(rec.history) ? rec.history : [],
+        isCompleted: !!rec.isCompleted,
+        updatedAt: rec.updatedAt || Date.now()
       };
     }
 
@@ -600,294 +590,620 @@
       const now = new Date();
       const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
       const timeToMidnight = tomorrow.getTime() - now.getTime();
-      
-      if(midnightTimer) clearTimeout(midnightTimer);
+
+      if (midnightTimer) clearTimeout(midnightTimer);
       midnightTimer = setTimeout(() => {
         const toast = document.getElementById("midnight-toast");
-        if(toast) {
-           toast.classList.remove("hidden");
-           setTimeout(() => toast.classList.add("hidden"), 10000);
+        if (toast) {
+          toast.classList.remove("hidden");
+          setTimeout(() => toast.classList.add("hidden"), 10000);
         }
-        
-        if(state.currentDayType === "TODAY") {
-          navigateToHome();
-        }
+        if (state.currentDayType === "TODAY") navigateToHome();
         state.activeSystemDate = getTodayDateStr();
-        ensureAllRecordsExist();
+        pruneOldRecords();
         saveStateToStorage();
+        if (syncRole === "CLOUD" && !isForcedOffline) {
+          rebindLiveCloudListener();
+          cleanupOldCloudRecords(false);
+        }
+        refreshCurrentScreenUI();
         startMidnightRolloverWatcher();
       }, timeToMidnight + 1000);
     }
 
-    function formatDateObj(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
-    function getTodayDateStr() { return formatDateObj(new Date()); }
     function getYesterdayDateStr(targetLineId = null) {
-      const todayStr = getTodayDateStr(); let latestPastDate = null;
+      const todayStr = getTodayDateStr();
+      let latestPastDate = null;
       if (state && state.records) {
         for (const k in state.records) {
           const parts = k.split("__");
           if (parts.length === 4) {
             const dStr = parts[0], lineId = parts[2], r = state.records[k];
             if (targetLineId && lineId !== targetLineId) continue;
-            if (dStr < todayStr && (r.lastScannedSeq > 0 || (r.history && r.history.length > 0))) {
+            if (dStr < todayStr && isRecordActive(r)) {
               if (!latestPastDate || dStr > latestPastDate) latestPastDate = dStr;
             }
           }
         }
       }
       if (latestPastDate) return latestPastDate;
-      const d = new Date(); d.setDate(d.getDate() - 1); return formatDateObj(d);
-    }
-    function getTargetDateByDayType(dayType, lineId = null) { 
-      if (lineId === "31" || lineId === "32") return getTodayDateStr();
-      return dayType === "YESTERDAY" ? getYesterdayDateStr(lineId || state.currentLine) : getTodayDateStr(); 
+      return getDateOffsetStr(1);
     }
 
-    function getRecordKey(orderTime, lineId, itemId, dayType = null) { 
+    function getTargetDateByDayType(dayType, lineId = null) {
+      if (lineId === "31" || lineId === "32") return getTodayDateStr();
+      return dayType === "YESTERDAY" ? getYesterdayDateStr(lineId || state.currentLine) : getTodayDateStr();
+    }
+
+    function getRecordKey(orderTime, lineId, itemId, dayType = null) {
       const safeItemId = itemId.replace(/[\.\#\$\/\[\]]/g, "-");
-      const dt = (lineId === "31" || lineId === "32") ? getTodayDateStr() : getTargetDateByDayType(dayType || state.currentDayType || "TODAY", lineId);
-      return `${dt}__${orderTime || state.currentOrderTime || "NONE"}__${lineId}__${safeItemId}`; 
+      const dt = (lineId === "31" || lineId === "32")
+        ? getTodayDateStr()
+        : getTargetDateByDayType(dayType || state.currentDayType || "TODAY", lineId);
+      return `${dt}__${orderTime || state.currentOrderTime || "NONE"}__${lineId}__${safeItemId}`;
     }
-    
-    function ensureRecordSlot(orderTime, lineId, itemId, dayType = null) { 
-      const k = getRecordKey(orderTime, lineId, itemId, dayType); 
-      if (!state.records[k]) {
-          state.records[k] = { lastScannedSeq: 0, passedSeqs: [], history: [], isCompleted: false }; 
-          
-          if (lineId === "31" || lineId === "32") {
-              const todayStr = getTodayDateStr();
-              let latestSeq = 0;
-              let latestDate = "";
-              for (const existingKey in state.records) {
-                  if(existingKey === "GLOBAL_ADMIN_PIN") continue;
-                  const parts = existingKey.split("__");
-                  if (parts.length === 4 && parts[2] === lineId && parts[3] === itemId.replace(/[\.\#\$\/\[\]]/g, "-")) {
-                      if (parts[0] < todayStr && parts[0] > latestDate) {
-                          latestDate = parts[0];
-                          latestSeq = state.records[existingKey].lastScannedSeq || 0;
-                      }
-                  }
-              }
-              state.records[k].lastScannedSeq = latestSeq;
+
+    function getLatestContinuousSeq(lineId, itemId) {
+      const todayStr = getTodayDateStr();
+      const safeItemId = itemId.replace(/[\.\#\$\/\[\]]/g, "-");
+      let latestSeq = 0;
+      let latestDate = "";
+      for (const existingKey in state.records) {
+        if (existingKey === "GLOBAL_ADMIN_PIN") continue;
+        const parts = existingKey.split("__");
+        if (parts.length === 4 && parts[2] === lineId && parts[3] === safeItemId) {
+          const rec = state.records[existingKey];
+          if (parts[0] < todayStr && parts[0] > latestDate && rec && (rec.lastScannedSeq || 0) > 0) {
+            latestDate = parts[0];
+            latestSeq = rec.lastScannedSeq || 0;
           }
+        }
       }
-      if(!state.records[k].history) state.records[k].history = []; 
-      if(!state.records[k].passedSeqs) state.records[k].passedSeqs = []; 
-      return state.records[k]; 
+      return latestSeq;
     }
-    function ensureAllRecordsExist() {
-      ["YESTERDAY", "TODAY"].forEach(dayType => {
-        LINES.forEach(line => {
-          line.items.forEach(itemId => {
-            if (line.id === "31" || line.id === "32") ensureRecordSlot("NONE", line.id, itemId, dayType);
-            else ORDER_TIMES.forEach(ot => ensureRecordSlot(ot.id, line.id, itemId, dayType));
-          });
+
+    // 읽기 전용 슬롯 조회: 빈 슬롯을 state.records에 억지로 생성하지 않아 메모리/스토리지 오염 차단
+    function peekRecordSlot(orderTime, lineId, itemId, dayType = null) {
+      const k = getRecordKey(orderTime, lineId, itemId, dayType);
+      const existing = state.records[k];
+      if (existing && typeof existing === "object") {
+        if (!Array.isArray(existing.history)) existing.history = [];
+        if (!Array.isArray(existing.passedSeqs)) existing.passedSeqs = [];
+        return existing;
+      }
+      const carriedSeq = (lineId === "31" || lineId === "32") ? getLatestContinuousSeq(lineId, itemId) : 0;
+      return { lastScannedSeq: carriedSeq, passedSeqs: [], history: [], isCompleted: false, updatedAt: 0 };
+    }
+
+    // 쓰기 직전 슬롯 확보: 실제 스캔/PASS/완료 시에만 state.records[k]에 등록
+    function ensureRecordSlot(orderTime, lineId, itemId, dayType = null) {
+      const k = getRecordKey(orderTime, lineId, itemId, dayType);
+      if (!state.records[k] || typeof state.records[k] !== "object") {
+        const carriedSeq = (lineId === "31" || lineId === "32") ? getLatestContinuousSeq(lineId, itemId) : 0;
+        state.records[k] = { lastScannedSeq: carriedSeq, passedSeqs: [], history: [], isCompleted: false, updatedAt: 0 };
+      }
+      if (!Array.isArray(state.records[k].history)) state.records[k].history = [];
+      if (!Array.isArray(state.records[k].passedSeqs)) state.records[k].passedSeqs = [];
+      return state.records[k];
+    }
+
+    function pruneOldRecords() {
+      const cutoffStr = getDateOffsetStr(RETENTION_DAYS);
+      const keepSpecialKeys = new Set();
+      ["31", "32"].forEach(lid => {
+        const line = LINES.find(l => l.id === lid);
+        if (!line) return;
+        line.items.forEach(itemId => {
+          const safeId = itemId.replace(/[\.\#\$\/\[\]]/g, "-");
+          let latestKey = null, latestDate = "";
+          for (const k in state.records) {
+            const p = k.split("__");
+            if (p.length === 4 && p[2] === lid && p[3] === safeId && isRecordActive(state.records[k])) {
+              if (!latestDate || p[0] > latestDate) { latestDate = p[0]; latestKey = k; }
+            }
+          }
+          if (latestKey) keepSpecialKeys.add(latestKey);
         });
       });
+
+      Object.keys(state.records).forEach(k => {
+        if (k === "GLOBAL_ADMIN_PIN") return;
+        const p = k.split("__");
+        if (p.length !== 4) { delete state.records[k]; return; }
+        const rec = state.records[k];
+        if (!isRecordActive(rec)) { delete state.records[k]; return; }
+        if (p[0] < cutoffStr && !keepSpecialKeys.has(k)) { delete state.records[k]; }
+      });
     }
-    function pruneOldRecords() {
-      const vd = new Set(); for(let i=0; i<=7; i++) { const d=new Date(); d.setDate(d.getDate()-i); vd.add(formatDateObj(d)); }
-      Object.keys(state.records).forEach(k => { const p = k.split("__"); if (p.length === 4 && !vd.has(p[0])) delete state.records[k]; });
+
+    function saveDirtyKeysToStorage() {
+      try { localStorage.setItem(DIRTY_STORAGE_KEY, JSON.stringify(Array.from(dirtyKeys))); } catch (e) {}
     }
-    function saveStateToStorage() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ records: state.records, soundEnabled: state.soundEnabled, externalScannerOnly: state.externalScannerOnly })); } catch (e) {} }
-    
+
+    function saveStateToStorage() {
+      try {
+        const compact = {};
+        for (const k in state.records) {
+          if (k === "GLOBAL_ADMIN_PIN" || isRecordActive(state.records[k])) {
+            compact[k] = state.records[k];
+          }
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          records: compact,
+          soundEnabled: state.soundEnabled,
+          externalScannerOnly: state.externalScannerOnly
+        }));
+      } catch (e) {}
+    }
+
     function loadStateFromStorage() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) { const p = JSON.parse(raw); if (p.records) state.records = p.records; if (typeof p.soundEnabled === "boolean") state.soundEnabled = p.soundEnabled; if (typeof p.externalScannerOnly === "boolean") state.externalScannerOnly = p.externalScannerOnly; }
+        if (raw) {
+          const p = JSON.parse(raw);
+          if (p.records && typeof p.records === "object") state.records = p.records;
+          if (typeof p.soundEnabled === "boolean") state.soundEnabled = p.soundEnabled;
+          if (typeof p.externalScannerOnly === "boolean") state.externalScannerOnly = p.externalScannerOnly;
+        }
+        const rawDirty = localStorage.getItem(DIRTY_STORAGE_KEY);
+        if (rawDirty) {
+          const arr = JSON.parse(rawDirty);
+          if (Array.isArray(arr)) dirtyKeys = new Set(arr);
+        }
       } catch (e) {}
-      
+
       if (!state.records || typeof state.records !== 'object') state.records = {};
       const cleanRecords = {};
-      for (const k in state.records) { 
-        if(k === "GLOBAL_ADMIN_PIN") {
-            cleanRecords[k] = state.records[k];
-            continue;
+      for (const k in state.records) {
+        if (k === "GLOBAL_ADMIN_PIN") {
+          cleanRecords[k] = state.records[k];
+          continue;
         }
-        if(typeof k === 'string') {
-            const safeKey = k.replace(/[\.\#\$\/\[\]]/g, "-");
-            cleanRecords[safeKey] = state.records[k]; 
+        if (typeof k === 'string') {
+          const safeKey = k.replace(/[\.\#\$\/\[\]]/g, "-");
+          const rec = state.records[k];
+          if (isRecordActive(rec)) cleanRecords[safeKey] = rec;
         }
       }
       state.records = cleanRecords;
-      
-      state.activeSystemDate = getTodayDateStr(); ensureAllRecordsExist(); pruneOldRecords(); saveStateToStorage(); updateSoundToggleUI();
+      state.activeSystemDate = getTodayDateStr();
+      pruneOldRecords();
+      saveStateToStorage();
+      updateSoundToggleUI();
     }
 
-    function openSyncModal() { const inp = document.getElementById("monitor-db-url-input"); if (inp) inp.value = getMonitorDbUrl(); document.getElementById("sync-modal").classList.remove("hidden"); }
+    // =====================================================================
+    // ☁️ Firebase 저트래픽 부분 동기화 (99% 트래픽 절감 핵심 엔진)
+    // =====================================================================
+    function updateSyncModalInfo() {
+      const el = document.getElementById("sync-traffic-info");
+      if (!el) return;
+      let activeSlots = 0;
+      for (const k in state.records) {
+        if (k !== "GLOBAL_ADMIN_PIN" && isRecordActive(state.records[k])) activeSlots++;
+      }
+      el.textContent = `활성 슬롯: ${activeSlots}개 · 미전송 대기: ${dirtyKeys.size}건`;
+    }
+
+    function openSyncModal() {
+      updateSyncModalInfo();
+      document.getElementById("sync-modal").classList.remove("hidden");
+    }
     function closeSyncModal() { document.getElementById("sync-modal").classList.add("hidden"); }
-    
+
     function updateSyncHeaderUI() {
       const dot = document.getElementById("sync-status-dot"), text = document.getElementById("sync-status-text"), btn = document.getElementById("btn-sync-status");
-      if (syncRole === "CLOUD") { 
-        if(isForcedOffline) {
-            dot.className = "w-2 h-2 rounded-full bg-rose-400 animate-pulse"; 
-            text.textContent = "수동 차단(오프라인)"; 
-            btn.className = "px-2 py-2 rounded-xl bg-rose-950/70 border border-rose-500/50 text-[11px] font-extrabold text-rose-300 flex items-center gap-1 transition active:scale-95";
-        }
-        else if(isFirebaseConnected) {
-            dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping"; 
-            text.textContent = "클라우드 연동중"; 
-            btn.className = "px-2 py-2 rounded-xl bg-emerald-950/70 border border-emerald-500/50 text-[11px] font-extrabold text-emerald-300 flex items-center gap-1 transition active:scale-95"; 
+      if (!dot || !text || !btn) return;
+      if (syncRole === "CLOUD") {
+        if (isForcedOffline) {
+          dot.className = "w-2 h-2 rounded-full bg-rose-400 animate-pulse";
+          text.textContent = "수동 차단(오프라인)";
+          btn.className = "px-2 py-2 rounded-xl bg-rose-950/70 border border-rose-500/50 text-[11px] font-extrabold text-rose-300 flex items-center gap-1 transition active:scale-95";
+        } else if (isFirebaseConnected) {
+          dot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+          text.textContent = "클라우드 연동중";
+          btn.className = "px-2 py-2 rounded-xl bg-emerald-950/70 border border-emerald-500/50 text-[11px] font-extrabold text-emerald-300 flex items-center gap-1 transition active:scale-95";
         } else {
-            dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse"; 
-            text.textContent = "음영지역(오프라인)"; 
-            btn.className = "px-2 py-2 rounded-xl bg-amber-950/70 border border-amber-500/50 text-[11px] font-extrabold text-amber-300 flex items-center gap-1 transition active:scale-95"; 
+          dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+          text.textContent = "음영지역(오프라인)";
+          btn.className = "px-2 py-2 rounded-xl bg-amber-950/70 border border-amber-500/50 text-[11px] font-extrabold text-amber-300 flex items-center gap-1 transition active:scale-95";
         }
-      } else { 
-        dot.className = "w-2 h-2 rounded-full bg-slate-500"; 
-        text.textContent = "클라우드(꺼짐)"; 
-        btn.className = "px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1 transition active:scale-95"; 
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-slate-500";
+        text.textContent = "클라우드(꺼짐)";
+        btn.className = "px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-200 flex items-center gap-1 transition active:scale-95";
+      }
+      updateSyncModalInfo();
+    }
+
+    function detachCloudListeners() {
+      if (liveQueryRef) { liveQueryRef.off(); liveQueryRef = null; }
+      if (pinRef) { pinRef.off(); pinRef = null; }
+      if (connectedRef) { connectedRef.off(); connectedRef = null; }
+      cloudRef = null;
+    }
+
+    function scheduleUIRefresh() {
+      if (uiRefreshTimer) clearTimeout(uiRefreshTimer);
+      uiRefreshTimer = setTimeout(() => {
+        saveStateToStorage();
+        refreshCurrentScreenUI();
+        updateSyncModalInfo();
+        const modal = document.getElementById("history-export-modal");
+        if (modal && !modal.classList.contains("hidden")) renderServerHistoryModalList();
+      }, 120);
+    }
+
+    function getLastTimestampMs(rec) {
+      if (!rec || typeof rec !== "object") return 0;
+      const h = Array.isArray(rec.history) ? rec.history : [];
+      const hTs = h.length > 0 ? (h[h.length - 1].timestampMs || 0) : 0;
+      return Math.max(rec.updatedAt || 0, hTs);
+    }
+
+    function handleIncomingCloudRecord(key, serverRec) {
+      if (!key || key === "GLOBAL_ADMIN_PIN") return;
+      if (!serverRec || typeof serverRec !== "object") return;
+      if (!isRecordActive(serverRec)) return;
+
+      const localRec = state.records[key];
+      const sHist = Array.isArray(serverRec.history) ? serverRec.history : [];
+
+      if (!localRec) {
+        state.records[key] = {
+          lastScannedSeq: serverRec.lastScannedSeq || 0,
+          passedSeqs: Array.isArray(serverRec.passedSeqs) ? serverRec.passedSeqs : [],
+          history: sHist,
+          isCompleted: !!serverRec.isCompleted,
+          updatedAt: getLastTimestampMs(serverRec)
+        };
+        scheduleUIRefresh();
+        return;
+      }
+
+      const lHist = Array.isArray(localRec.history) ? localRec.history : [];
+      const sTs = getLastTimestampMs(serverRec);
+      const lTs = getLastTimestampMs(localRec);
+
+      if (sHist.length > lHist.length) {
+        state.records[key] = {
+          lastScannedSeq: serverRec.lastScannedSeq || 0,
+          passedSeqs: Array.isArray(serverRec.passedSeqs) ? serverRec.passedSeqs : [],
+          history: sHist,
+          isCompleted: !!serverRec.isCompleted,
+          updatedAt: sTs
+        };
+        dirtyKeys.delete(key);
+        saveDirtyKeysToStorage();
+        scheduleUIRefresh();
+      } else if (lHist.length > sHist.length) {
+        syncRecordKey(key);
+      } else {
+        if (sTs > lTs) {
+          state.records[key] = {
+            lastScannedSeq: serverRec.lastScannedSeq || 0,
+            passedSeqs: Array.isArray(serverRec.passedSeqs) ? serverRec.passedSeqs : [],
+            history: sHist,
+            isCompleted: !!serverRec.isCompleted,
+            updatedAt: sTs
+          };
+          dirtyKeys.delete(key);
+          saveDirtyKeysToStorage();
+          scheduleUIRefresh();
+        } else if (lTs > sTs && dirtyKeys.has(key)) {
+          syncRecordKey(key);
+        }
       }
     }
 
-    function connectToFirebase() {
-      if(!db) {
-        showToast("Firebase DB 초기화 오류", "ERROR");
-        return;
-      }
-      const roomRef = db.ref('rooms/' + CLOUD_ROOM);
-      roomRef.child('token').once('value').then(snap => {
-        const serverToken = snap.val();
-        if (!serverToken) {
-          roomRef.set({ token: SECRET_AUTH_TOKEN, records: state.records }).then(() => {
-            showToast("클라우드 방 생성(최초 업로드 완료)", "SUCCESS");
-            setupCloudListener(roomRef);
-            closeSyncModal();
-          }).catch(err => { alert("데이터 쓰기 오류: " + err.message); });
-        } else if (serverToken === SECRET_AUTH_TOKEN) {
-          showToast("클라우드에 안전하게 연결되었습니다.", "SUCCESS");
-          setupCloudListener(roomRef);
-          closeSyncModal();
-        } else {
-          showToast("보안 토큰 불일치! 인증에 실패했습니다.", "ERROR");
-          disconnectSyncSession();
+    function rebindLiveCloudListener() {
+      if (!db || !cloudRef) return;
+      if (liveQueryRef) { liveQueryRef.off(); liveQueryRef = null; }
+
+      const startKey = getDateOffsetStr(RETENTION_DAYS);
+      liveQueryRef = cloudRef.orderByKey().startAt(startKey).endAt("9999-12-31\uf8ff");
+
+      liveQueryRef.on('child_added', (snap) => {
+        handleIncomingCloudRecord(snap.key, snap.val());
+      });
+      liveQueryRef.on('child_changed', (snap) => {
+        handleIncomingCloudRecord(snap.key, snap.val());
+      });
+      liveQueryRef.on('child_removed', (snap) => {
+        const k = snap.key;
+        if (k && state.records[k] && !dirtyKeys.has(k)) {
+          delete state.records[k];
+          scheduleUIRefresh();
         }
-      }).catch(err => { 
-        showToast("Firebase 연결 실패", "ERROR"); 
       });
     }
 
     function setupCloudListener(roomRef) {
-      syncRole = "CLOUD"; cloudRef = roomRef.child('records');
-      
-      db.ref('.info/connected').on('value', (snap) => {
+      detachCloudListeners();
+      syncRole = "CLOUD";
+      cloudRef = roomRef.child('records');
+
+      connectedRef = db.ref('.info/connected');
+      connectedRef.on('value', (snap) => {
+        const wasConnected = isFirebaseConnected;
         isFirebaseConnected = snap.val() === true;
         updateSyncHeaderUI();
-      });
-
-      cloudRef.on('value', (snapshot) => {
-        const serverData = snapshot.val();
-        if (serverData) {
-          let needsPush = false;
-          let needsUpdate = false;
-          
-          for (const key in serverData) {
-             const serverRec = serverData[key];
-             const localRec = state.records[key];
-             
-             if (key === "GLOBAL_ADMIN_PIN") {
-                 if (localRec !== serverRec) {
-                     state.records[key] = serverRec;
-                     needsUpdate = true;
-                 }
-                 continue;
-             }
-             
-             if (!localRec) {
-                state.records[key] = serverRec;
-                needsUpdate = true;
-             } else {
-                if(typeof serverRec !== 'object' || typeof localRec !== 'object') continue;
-                
-                const sHist = serverRec.history || [];
-                const lHist = localRec.history || [];
-                
-                if (sHist.length > lHist.length) {
-                   state.records[key] = serverRec;
-                   needsUpdate = true;
-                } else if (lHist.length > sHist.length) {
-                   needsPush = true;
-                } else if (sHist.length === lHist.length && sHist.length > 0) {
-                   if (sHist[sHist.length-1].timestampMs > lHist[lHist.length-1].timestampMs) {
-                      state.records[key] = serverRec;
-                      needsUpdate = true;
-                   }
-                }
-             }
-          }
-          
-          for (const key in state.records) {
-             if (!serverData[key] && (state.records[key].history && state.records[key].history.length > 0)) {
-                needsPush = true;
-             }
-          }
-
-          if (needsPush && syncRole === "CLOUD") {
-             cloudRef.set(state.records);
-          } else if (needsUpdate) {
-             ensureAllRecordsExist(); saveStateToStorage();
-             refreshCurrentScreenUI(); 
-             if(!document.getElementById("history-export-modal").classList.contains("hidden")) renderServerHistoryModalList();
-          }
+        if (isFirebaseConnected && !wasConnected) {
+          flushDirtyKeys();
         }
       });
+
+      pinRef = cloudRef.child('GLOBAL_ADMIN_PIN');
+      pinRef.on('value', (snap) => {
+        const serverPin = snap.val();
+        if (serverPin && state.records["GLOBAL_ADMIN_PIN"] !== serverPin) {
+          state.records["GLOBAL_ADMIN_PIN"] = String(serverPin);
+          saveStateToStorage();
+        }
+      });
+
+      rebindLiveCloudListener();
       updateSyncHeaderUI();
+
+      setTimeout(() => {
+        flushDirtyKeys();
+        cleanupOldCloudRecords(false);
+      }, 2500);
     }
 
-    function broadcastStateSync() {
-      if (syncRole === "CLOUD" && cloudRef && !isForcedOffline) { 
-          cloudRef.set(state.records); 
+    function connectToFirebase(isManual = false) {
+      if (!db) {
+        if (isManual) showToast("Firebase DB 초기화 오류", "ERROR");
+        return;
       }
+      if (isConnecting) return;
+      isConnecting = true;
+
+      const roomRef = db.ref('rooms/' + CLOUD_ROOM);
+      roomRef.child('token').once('value').then(snap => {
+        isConnecting = false;
+        const serverToken = snap.val();
+        if (!serverToken) {
+          const initialPayload = {};
+          for (const k in state.records) {
+            if (k === "GLOBAL_ADMIN_PIN") initialPayload[k] = state.records[k];
+            else if (isRecordActive(state.records[k])) initialPayload[k] = sanitizeRecordForUpload(state.records[k]);
+          }
+          roomRef.set({ token: SECRET_AUTH_TOKEN, records: initialPayload }).then(() => {
+            showToast("클라우드 방 생성(최초 업로드 완료)", "SUCCESS");
+            setupCloudListener(roomRef);
+            if (isManual) closeSyncModal();
+          }).catch(err => {
+            if (isManual) showToast("데이터 쓰기 오류: " + err.message, "ERROR");
+          });
+        } else if (serverToken === SECRET_AUTH_TOKEN) {
+          if (isManual) showToast("클라우드에 저트래픽 모드로 연결되었습니다.", "SUCCESS");
+          setupCloudListener(roomRef);
+          if (isManual) closeSyncModal();
+        } else {
+          showToast("보안 토큰 불일치! 인증에 실패했습니다.", "ERROR");
+          disconnectSyncSession();
+        }
+      }).catch(() => {
+        isConnecting = false;
+        updateSyncHeaderUI();
+        if (isManual) showToast("클라우드 연결 실패 (한도 초과 또는 네트워크 확인)", "ERROR");
+      });
+    }
+
+    function syncRecordKey(key) {
+      if (!key) return;
+      dirtyKeys.add(key);
+      saveDirtyKeysToStorage();
+      updateSyncModalInfo();
+
+      if (syncRole !== "CLOUD" || !cloudRef || isForcedOffline) return;
+
+      if (key === "GLOBAL_ADMIN_PIN") {
+        const pinVal = state.records["GLOBAL_ADMIN_PIN"] || "0000";
+        cloudRef.child("GLOBAL_ADMIN_PIN").set(pinVal).then(() => {
+          dirtyKeys.delete(key);
+          saveDirtyKeysToStorage();
+          updateSyncModalInfo();
+        }).catch(() => {});
+        return;
+      }
+
+      const rec = state.records[key];
+      if (!rec || !isRecordActive(rec)) return;
+      const payload = sanitizeRecordForUpload(rec);
+      cloudRef.child(key).set(payload).then(() => {
+        dirtyKeys.delete(key);
+        saveDirtyKeysToStorage();
+        updateSyncModalInfo();
+      }).catch(() => {});
+    }
+
+    function flushDirtyKeys() {
+      if (syncRole !== "CLOUD" || !cloudRef || isForcedOffline || dirtyKeys.size === 0) return;
+      const keysToFlush = Array.from(dirtyKeys);
+      keysToFlush.forEach(k => syncRecordKey(k));
+    }
+
+    function cleanupOldCloudRecords(isManual = false) {
+      if (syncRole !== "CLOUD" || !cloudRef || isForcedOffline) {
+        if (isManual) showToast("클라우드 연동 중에만 정리할 수 있습니다.", "ERROR");
+        return;
+      }
+      const todayStr = getTodayDateStr();
+      if (!isManual) {
+        try {
+          if (localStorage.getItem(CLEANUP_DATE_KEY) === todayStr) return;
+        } catch (e) {}
+      }
+
+      const cutoffBefore = getDateOffsetStr(RETENTION_DAYS + 1);
+      cloudRef.orderByKey().endAt(cutoffBefore + "\uf8ff").once('value').then(snap => {
+        const updates = {};
+        let delCount = 0;
+
+        snap.forEach(childSnap => {
+          const k = childSnap.key;
+          if (!k || k === "GLOBAL_ADMIN_PIN") return;
+          const p = k.split("__");
+          if (p.length === 4 && p[0] <= cutoffBefore) {
+            if (p[2] === "31" || p[2] === "32") {
+              const hasRecent = Object.keys(state.records).some(rk => {
+                const rp = rk.split("__");
+                return rp.length === 4 && rp[0] > cutoffBefore && rp[2] === p[2] && rp[3] === p[3] && isRecordActive(state.records[rk]);
+              });
+              if (!hasRecent) return;
+            }
+            updates[k] = null;
+            delCount++;
+          }
+        });
+
+        const finishUpdate = () => {
+          if (delCount > 0) {
+            cloudRef.update(updates).then(() => {
+              try { localStorage.setItem(CLEANUP_DATE_KEY, todayStr); } catch (e) {}
+              if (isManual) showToast(`서버 정리 완료: 오래된/빈 데이터 ${delCount}건 삭제됨`, "SUCCESS");
+              updateSyncModalInfo();
+            }).catch(() => {
+              if (isManual) showToast("서버 정리 중 오류가 발생했습니다.", "ERROR");
+            });
+          } else {
+            try { localStorage.setItem(CLEANUP_DATE_KEY, todayStr); } catch (e) {}
+            if (isManual) showToast("정리할 7일 이전/빈 서버 데이터가 없습니다.", "INFO");
+          }
+        };
+
+        if (isManual) {
+          const recentStart = getDateOffsetStr(RETENTION_DAYS);
+          cloudRef.orderByKey().startAt(recentStart).endAt("9999-12-31\uf8ff").once('value').then(recentSnap => {
+            recentSnap.forEach(c => {
+              const k = c.key;
+              if (k && k !== "GLOBAL_ADMIN_PIN" && !isRecordActive(c.val())) {
+                updates[k] = null;
+                delCount++;
+              }
+            });
+            finishUpdate();
+          }).catch(() => finishUpdate());
+        } else {
+          finishUpdate();
+        }
+      }).catch(() => {
+        if (isManual) showToast("서버 데이터 조회에 실패했습니다.", "ERROR");
+      });
     }
 
     function disconnectSyncSession() {
-      if (cloudRef) { cloudRef.off(); cloudRef = null; }
-      syncRole = "STANDALONE"; updateSyncHeaderUI(); closeSyncModal(); showToast("단독 모드로 전환되었습니다.", "INFO");
+      detachCloudListeners();
+      isFirebaseConnected = false;
+      isForcedOffline = false;
+      syncRole = "STANDALONE";
+      updateSyncHeaderUI();
+      closeSyncModal();
+      showToast("단독 모드로 전환되었습니다.", "INFO");
     }
 
     function toggleForcedOffline() {
-      if(syncRole !== "CLOUD") return showToast("클라우드 연동 중에만 사용 가능합니다.", "ERROR");
+      if (syncRole !== "CLOUD") return showToast("클라우드 연동 중에만 사용 가능합니다.", "ERROR");
       isForcedOffline = !isForcedOffline;
-      if(isForcedOffline) {
-        if(db) db.goOffline();
+      if (isForcedOffline) {
+        if (db) db.goOffline();
         showToast("통신 지연 방지(강제 오프라인) 작동", "INFO");
       } else {
-        if(db) db.goOnline();
-        showToast("클라우드 통신 재개 및 동기화 중...", "SUCCESS");
+        if (db) db.goOnline();
+        showToast("클라우드 통신 재개 및 미전송 데이터 동기화 중...", "SUCCESS");
+        setTimeout(() => flushDirtyKeys(), 800);
       }
       updateSyncHeaderUI();
-      document.getElementById("btn-toggle-offline").textContent = isForcedOffline ? "통신 재개 및 동기화" : "지연 방지 모드 (클라우드 일시정지)";
-      document.getElementById("btn-toggle-offline").className = isForcedOffline ? "w-full py-2.5 mt-2 rounded-xl bg-cyan-600 text-xs font-black text-white active:scale-95 transition" : "w-full py-2 mt-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 active:scale-95 transition";
+      const btn = document.getElementById("btn-toggle-offline");
+      if (btn) {
+        btn.textContent = isForcedOffline ? "통신 재개 및 동기화" : "지연 방지 모드 (클라우드 일시정지)";
+        btn.className = isForcedOffline
+          ? "w-full py-2.5 rounded-xl bg-cyan-600 text-xs font-black text-white active:scale-95 transition"
+          : "w-full py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 active:scale-95 transition";
+      }
     }
 
-    function getAudioContext() { if(!audioCtx){ const C=window.AudioContext||window.webkitAudioContext; if(C)audioCtx=new C(); } if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume(); return audioCtx; }
-    function toggleSound() { state.soundEnabled=!state.soundEnabled; updateSoundToggleUI(); saveStateToStorage(); if(state.soundEnabled)playSoundFeedback("OK"); }
-    function updateSoundToggleUI() { const on=document.getElementById("icon-sound-on"), off=document.getElementById("icon-sound-off"); if(state.soundEnabled){on.classList.remove("hidden");off.classList.add("hidden");}else{on.classList.add("hidden");off.classList.remove("hidden");} }
+    // =====================================================================
+    // 🔊 사운드 피드백
+    // =====================================================================
+    function getAudioContext() { if (!audioCtx) { const C = window.AudioContext || window.webkitAudioContext; if (C) audioCtx = new C(); } if (audioCtx && audioCtx.state === "suspended") audioCtx.resume(); return audioCtx; }
+    function toggleSound() { state.soundEnabled = !state.soundEnabled; updateSoundToggleUI(); saveStateToStorage(); if (state.soundEnabled) playSoundFeedback("OK"); }
+    function updateSoundToggleUI() { const on = document.getElementById("icon-sound-on"), off = document.getElementById("icon-sound-off"); if (!on || !off) return; if (state.soundEnabled) { on.classList.remove("hidden"); off.classList.add("hidden"); } else { on.classList.add("hidden"); off.classList.remove("hidden"); } }
     function playSoundFeedback(t) {
-      if(!state.soundEnabled)return; try{ const ctx=getAudioContext(); if(!ctx)return; const n=ctx.currentTime;
-      if(t==="OK"){ const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.setValueAtTime(1046.5,n);o.frequency.setValueAtTime(1567.98,n+0.08);g.gain.setValueAtTime(0.22,n);g.gain.exponentialRampToValueAtTime(0.001,n+0.24);o.connect(g);g.connect(ctx.destination);o.start(n);o.stop(n+0.25); }
-      else if(t==="PASS"){ const o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.setValueAtTime(784,n);o.frequency.setValueAtTime(987.77,n+0.1);g.gain.setValueAtTime(0.22,n);g.gain.exponentialRampToValueAtTime(0.001,n+0.28);o.connect(g);g.connect(ctx.destination);o.start(n);o.stop(n+0.29); }
-      else if(t==="NG"){ for(let i=0;i<3;i++){const o=ctx.createOscillator(),g=ctx.createGain();o.type="sawtooth";o.frequency.setValueAtTime(280,n+i*0.14);o.frequency.setValueAtTime(190,n+i*0.14+0.07);g.gain.setValueAtTime(0.3,n+i*0.14);g.gain.exponentialRampToValueAtTime(0.01,n+i*0.14+0.12);o.connect(g);g.connect(ctx.destination);o.start(n+i*0.14);o.stop(n+i*0.14+0.13);} if(navigator.vibrate)navigator.vibrate([200,100,200]); }
-      else if(t==="COMPLETE"){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type="triangle";o.frequency.setValueAtTime(f,n+i*0.09);g.gain.setValueAtTime(0.22,n+i*0.09);g.gain.exponentialRampToValueAtTime(0.001,n+i*0.09+0.22);o.connect(g);g.connect(ctx.destination);o.start(n+i*0.09);o.stop(n+i*0.09+0.23);}); }
-      }catch(e){}
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioContext(); if (!ctx) return; const n = ctx.currentTime;
+        if (t === "OK") { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sine"; o.frequency.setValueAtTime(1046.5, n); o.frequency.setValueAtTime(1567.98, n + 0.08); g.gain.setValueAtTime(0.22, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.24); o.connect(g); g.connect(ctx.destination); o.start(n); o.stop(n + 0.25); }
+        else if (t === "PASS") { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(784, n); o.frequency.setValueAtTime(987.77, n + 0.1); g.gain.setValueAtTime(0.22, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.28); o.connect(g); g.connect(ctx.destination); o.start(n); o.stop(n + 0.29); }
+        else if (t === "NG") { for (let i = 0; i < 3; i++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(280, n + i * 0.14); o.frequency.setValueAtTime(190, n + i * 0.14 + 0.07); g.gain.setValueAtTime(0.3, n + i * 0.14); g.gain.exponentialRampToValueAtTime(0.01, n + i * 0.14 + 0.12); o.connect(g); g.connect(ctx.destination); o.start(n + i * 0.14); o.stop(n + i * 0.14 + 0.13); } if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+        else if (t === "COMPLETE") { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(f, n + i * 0.09); g.gain.setValueAtTime(0.22, n + i * 0.09); g.gain.exponentialRampToValueAtTime(0.001, n + i * 0.09 + 0.22); o.connect(g); g.connect(ctx.destination); o.start(n + i * 0.09); o.stop(n + i * 0.09 + 0.23); }); }
+      } catch (e) {}
     }
 
-    function toggleSpecTable() { const w=document.getElementById("spec-table-wrapper"),l=document.getElementById("spec-toggle-label"); if(w.classList.contains("hidden")){w.classList.remove("hidden");l.textContent="접기 ▲";}else{w.classList.add("hidden");l.textContent="펼치기 ▼";} }
-    function getDayTypeStats(dt) { let tc=0, th=0; LINES.forEach(line=>{ const ots = (line.id==="31"||line.id==="32")?[{id:"NONE"}]:ORDER_TIMES; ots.forEach(ot=>{ line.items.forEach(itemId=>{ const r=ensureRecordSlot(ot.id,line.id,itemId,dt); tc+=(r.lastScannedSeq||0); th+=(r.history?r.history.length:0); }); }); }); return {tc,th}; }
-    function showOnlySection(id) { ["screen-home","screen-orders","screen-lines","screen-items","screen-scanner"].forEach(s => { const e=document.getElementById(s); if(e) { if(s===id)e.classList.remove("hidden"); else e.classList.add("hidden"); } }); }
-    
+    // =====================================================================
+    // 📱 화면 내비게이션 & 렌더링
+    // =====================================================================
+    function toggleSpecTable() { const w = document.getElementById("spec-table-wrapper"), l = document.getElementById("spec-toggle-label"); if (w.classList.contains("hidden")) { w.classList.remove("hidden"); l.textContent = "접기 ▲"; } else { w.classList.add("hidden"); l.textContent = "펼치기 ▼"; } }
+
+    function getDayTypeStats(dt) {
+      let tc = 0, th = 0;
+      LINES.forEach(line => {
+        const isSp = (line.id === "31" || line.id === "32");
+        const ots = isSp ? [{ id: "NONE" }] : ORDER_TIMES;
+        ots.forEach(ot => {
+          line.items.forEach(itemId => {
+            const r = peekRecordSlot(ot.id, line.id, itemId, dt);
+            tc += (r.lastScannedSeq || 0);
+            th += (r.history ? r.history.length : 0);
+          });
+        });
+      });
+      return { tc, th };
+    }
+
+    function getTotalUniqueHistoryCount() {
+      let cnt = 0;
+      const validDates = new Set(getLast7DateStrs());
+      for (const k in state.records) {
+        if (k === "GLOBAL_ADMIN_PIN") continue;
+        const p = k.split("__");
+        if (p.length === 4 && validDates.has(p[0])) {
+          const r = state.records[k];
+          if (r && Array.isArray(r.history)) cnt += r.history.length;
+        }
+      }
+      return cnt;
+    }
+
+    function showOnlySection(id) {
+      ["screen-home", "screen-orders", "screen-lines", "screen-items", "screen-scanner"].forEach(s => {
+        const e = document.getElementById(s);
+        if (e) { if (s === id) e.classList.remove("hidden"); else e.classList.add("hidden"); }
+      });
+    }
+
     function refreshCurrentScreenUI() {
-      if(state.screen==="HOME") renderHomeScreen(); 
-      else if(state.screen==="LINES") renderLineScreen(); 
-      else if(state.screen==="ORDERS") renderOrderTimeScreen(); 
-      else if(state.screen==="ITEMS") renderItemButtons(); 
-      else if(state.screen==="SCANNER") renderScannerScreenUI(); 
+      if (state.screen === "HOME") renderHomeScreen();
+      else if (state.screen === "LINES") renderLineScreen();
+      else if (state.screen === "ORDERS") renderOrderTimeScreen();
+      else if (state.screen === "ITEMS") renderItemButtons();
+      else if (state.screen === "SCANNER") renderScannerScreenUI();
     }
 
-    function navigateToHome() { stopCameraScanner(); state.screen="HOME"; showOnlySection("screen-home"); renderHomeScreen(); updateBottomButtonsContext(); }
+    function navigateToHome() {
+      stopCameraScanner();
+      state.screen = "HOME";
+      showOnlySection("screen-home");
+      document.getElementById("header-Subtitle").textContent = "홈 화면 · 전일 또는 당일 오더를 선택하세요";
+      renderHomeScreen();
+      updateBottomButtonsContext();
+    }
+
     function renderHomeScreen() {
-      const yStats=getDayTypeStats("YESTERDAY"), tStats=getDayTypeStats("TODAY"), totalAll = yStats.th+tStats.th;
+      const yStats = getDayTypeStats("YESTERDAY"), tStats = getDayTypeStats("TODAY");
+      const totalAll = getTotalUniqueHistoryCount();
       document.getElementById("home-yesterday-date").textContent = getYesterdayDateStr();
       document.getElementById("home-today-date").textContent = getTodayDateStr();
       document.getElementById("home-yesterday-count").textContent = `${yStats.tc}건`;
@@ -900,174 +1216,276 @@
     function selectDayOrderType(dayType) { state.currentDayType = dayType; navigateToLines(); }
 
     function navigateToLines() {
-      stopCameraScanner(); state.screen="LINES"; showOnlySection("screen-lines");
+      stopCameraScanner();
+      state.screen = "LINES";
+      showOnlySection("screen-lines");
       document.getElementById("header-Subtitle").textContent = `${getDayTypeLabel(state.currentDayType)} · 투입 라인 선택`;
-      renderLineScreen(); updateBottomButtonsContext();
+      renderLineScreen();
+      updateBottomButtonsContext();
     }
+
     function renderLineScreen() {
-      const b=document.getElementById("line-screen-day-badge"); b.textContent=getDayTypeLabel(state.currentDayType); b.className=state.currentDayType==="YESTERDAY"?"px-2 py-0.5 rounded-lg bg-indigo-500 text-white text-xs font-black":"px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
+      const b = document.getElementById("line-screen-day-badge");
+      b.textContent = getDayTypeLabel(state.currentDayType);
+      b.className = state.currentDayType === "YESTERDAY"
+        ? "px-2 py-0.5 rounded-lg bg-indigo-500 text-white text-xs font-black"
+        : "px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
       let tot = 0;
       document.getElementById("line-buttons-container").innerHTML = LINES.map(line => {
-        let sc = 0; const isSp = line.id==="31"||line.id==="32", ots = isSp?[{id:"NONE"}]:ORDER_TIMES;
-        let mSeq = 0; const iP = {}; line.items.forEach(id=>{ let im = 0; ots.forEach(ot=>{ im += getDynamicMax(ot.id, line.id, id, state.currentDayType); }); iP[id]={s:0, m:im}; mSeq += im; });
-        let lastScanInfo = "스캔 이력 없음"; let maxTimestamp = 0;
-        ots.forEach(ot=>{ line.items.forEach(id=>{ const r=ensureRecordSlot(ot.id,line.id,id,state.currentDayType); const seq=r.lastScannedSeq||0; sc+=seq; iP[id].s+=seq; 
-            if(r.history && r.history.length > 0) { const lastH = r.history[r.history.length - 1]; if(lastH.timestampMs > maxTimestamp) { maxTimestamp = lastH.timestampMs; const dispSeq = isSp ? lastH.seq - 1 : lastH.seq; const otStr = (ot.id !== "NONE") ? `[${ot.id}] ` : ""; lastScanInfo = `최종 스캔: ${otStr}${id} ${dispSeq}번 (${lastH.time})`; } }
-        }); });
-        tot+=sc;
-        const mb = line.items.map(id=>{ const p=iP[id], iD=p.s>=p.m, iA=p.s>0&&!iD, st=iD?"bg-emerald-500/20 text-emerald-300":iA?"bg-cyan-500/20 text-cyan-300":"bg-slate-950 text-slate-400"; return `<div class="px-2 py-1 rounded-lg border border-slate-800 text-[11px] flex items-center justify-between ${st}"><span class="font-black">${id}</span><span class="font-mono font-bold">${p.s}/${p.m}</span></div>`; }).join("");
-        return `<button type="button" onclick="handleLineSelection('${line.id}')" class="w-full rounded-2xl p-4 bg-slate-900 border-2 ${sc>0?'border-blue-500/60':'border-slate-800'} shadow-lg flex flex-col gap-2.5 text-left active:scale-[0.99] transition-all"><div class="flex items-center justify-between w-full"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${line.accent} flex items-center justify-center text-white font-black text-lg shadow">${line.id.replace('라인','')}</div><div><h3 class="text-lg font-black text-white">${line.name}</h3><p class="text-[11px] font-bold text-cyan-400/80 mt-0.5">${lastScanInfo}</p></div></div><div class="text-right"><span class="text-sm font-black text-cyan-400">${sc}/${mSeq}</span></div></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">${mb}</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r ${line.accent} transition-all" style="width:${Math.min(100,Math.round((sc/mSeq)*100))}%"></div></div></button>`;
+        let sc = 0;
+        const isSp = line.id === "31" || line.id === "32";
+        const ots = isSp ? [{ id: "NONE" }] : ORDER_TIMES;
+        const mSeq = isSp ? line.items.length * line.max : line.items.length * line.max * ORDER_TIMES.length;
+        const iP = {};
+        line.items.forEach(id => { iP[id] = { s: 0, m: isSp ? line.max : line.max * ORDER_TIMES.length }; });
+        let lastScanInfo = "스캔 이력 없음";
+        let maxTimestamp = 0;
+        ots.forEach(ot => {
+          line.items.forEach(id => {
+            const r = peekRecordSlot(ot.id, line.id, id, state.currentDayType);
+            const seq = r.lastScannedSeq || 0;
+            sc += seq;
+            iP[id].s += seq;
+            if (r.history && r.history.length > 0) {
+              const lastH = r.history[r.history.length - 1];
+              if ((lastH.timestampMs || 0) > maxTimestamp) {
+                maxTimestamp = lastH.timestampMs || 0;
+                const dispSeq = isSp ? lastH.seq - 1 : lastH.seq;
+                const otStr = (ot.id !== "NONE") ? `[${ot.id}] ` : "";
+                lastScanInfo = `최종 스캔: ${otStr}${id} ${dispSeq}번 (${lastH.time})`;
+              }
+            }
+          });
+        });
+        tot += sc;
+        const mb = line.items.map(id => {
+          const p = iP[id], iD = p.s >= p.m, iA = p.s > 0 && !iD;
+          const st = iD ? "bg-emerald-500/20 text-emerald-300" : iA ? "bg-cyan-500/20 text-cyan-300" : "bg-slate-950 text-slate-400";
+          return `<div class="px-2 py-1 rounded-lg border border-slate-800 text-[11px] flex items-center justify-between ${st}"><span class="font-black">${id}</span><span class="font-mono font-bold">${p.s}/${p.m}</span></div>`;
+        }).join("");
+        return `<button type="button" onclick="handleLineSelection('${line.id}')" class="w-full rounded-2xl p-4 bg-slate-900 border-2 ${sc > 0 ? 'border-blue-500/60' : 'border-slate-800'} shadow-lg flex flex-col gap-2.5 text-left active:scale-[0.99] transition-all"><div class="flex items-center justify-between w-full"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${line.accent} flex items-center justify-center text-white font-black text-lg shadow">${line.id.replace('라인', '')}</div><div><h3 class="text-lg font-black text-white">${line.name}</h3><p class="text-[11px] font-bold text-cyan-400/80 mt-0.5">${lastScanInfo}</p></div></div><div class="text-right"><span class="text-sm font-black text-cyan-400">${sc}/${mSeq}</span></div></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">${mb}</div><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r ${line.accent} transition-all" style="width:${Math.min(100, Math.round((sc / mSeq) * 100))}%"></div></div></button>`;
       }).join("");
       document.getElementById("line-screen-total-scanned").textContent = `해당 일자 전체 ${tot}건 완료`;
     }
 
-    function handleLineSelection(lineId) { state.currentLine = lineId; if(lineId==="31" || lineId==="32") { state.currentOrderTime="NONE"; navigateToItems(); } else { navigateToOrders(); } }
+    function handleLineSelection(lineId) {
+      state.currentLine = lineId;
+      if (lineId === "31" || lineId === "32") {
+        state.currentOrderTime = "NONE";
+        navigateToItems();
+      } else {
+        navigateToOrders();
+      }
+    }
 
     function navigateToOrders() {
-      stopCameraScanner(); state.screen="ORDERS"; showOnlySection("screen-orders");
+      stopCameraScanner();
+      state.screen = "ORDERS";
+      showOnlySection("screen-orders");
       document.getElementById("header-Subtitle").textContent = `${getDayTypeLabel(state.currentDayType)} · ${state.currentLine}라인 · 오더발행 시간 선택`;
-      renderOrderTimeScreen(); updateBottomButtonsContext();
+      renderOrderTimeScreen();
+      updateBottomButtonsContext();
     }
+
     function renderOrderTimeScreen() {
-      const b=document.getElementById("order-screen-day-badge"); b.textContent=getDayTypeLabel(state.currentDayType); b.className=state.currentDayType==="YESTERDAY"?"px-2.5 py-0.5 rounded-lg bg-indigo-500 text-white text-xs font-black":"px-2.5 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
+      const b = document.getElementById("order-screen-day-badge");
+      b.textContent = getDayTypeLabel(state.currentDayType);
+      b.className = state.currentDayType === "YESTERDAY"
+        ? "px-2.5 py-0.5 rounded-lg bg-indigo-500 text-white text-xs font-black"
+        : "px-2.5 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
       document.getElementById("order-screen-line-badge").textContent = `${state.currentLine}라인`;
-      const lineSpec = LINES.find(l=>l.id===state.currentLine);
+      const lineSpec = LINES.find(l => l.id === state.currentLine);
+      const mPo = lineSpec.items.length * lineSpec.max;
       document.getElementById("order-time-buttons-container").innerHTML = ORDER_TIMES.map(ot => {
-        let sc=0, co=0, mPo=0; 
-        lineSpec.items.forEach(id=>{ const dynMax = getDynamicMax(ot.id, state.currentLine, id, state.currentDayType); mPo += dynMax; const r=ensureRecordSlot(ot.id,state.currentLine,id,state.currentDayType); const seq=r.lastScannedSeq||0; sc+=seq; if(r.isCompleted||seq>=dynMax) co++; });
-        const pct = Math.min(100, Math.round((sc/mPo)*100)); const isAllCompleted = (co === lineSpec.items.length);
-        const boxClass = isAllCompleted ? 'border-emerald-500/80 bg-emerald-950/30' : (sc>0 ? 'border-amber-500/60 bg-slate-900' : 'border-slate-800 bg-slate-900');
-        const badgeClass = isAllCompleted ? 'bg-emerald-500 text-slate-950' : (sc>0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400');
+        let sc = 0, co = 0;
+        lineSpec.items.forEach(id => {
+          const r = peekRecordSlot(ot.id, state.currentLine, id, state.currentDayType);
+          const seq = r.lastScannedSeq || 0;
+          sc += seq;
+          if (r.isCompleted || seq >= lineSpec.max) co++;
+        });
+        const pct = Math.min(100, Math.round((sc / mPo) * 100));
+        const isAllCompleted = (co === lineSpec.items.length);
+        const boxClass = isAllCompleted ? 'border-emerald-500/80 bg-emerald-950/30' : (sc > 0 ? 'border-amber-500/60 bg-slate-900' : 'border-slate-800 bg-slate-900');
+        const badgeClass = isAllCompleted ? 'bg-emerald-500 text-slate-950' : (sc > 0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400');
         const badgeText = isAllCompleted ? `[완료] ${ot.step}` : ot.step;
         const titleColor = isAllCompleted ? 'text-emerald-400' : 'text-white';
-        const countColor = isAllCompleted ? 'text-emerald-400' : (sc>0 ? 'text-cyan-400' : 'text-slate-500');
+        const countColor = isAllCompleted ? 'text-emerald-400' : (sc > 0 ? 'text-cyan-400' : 'text-slate-500');
         return `<button type="button" onclick="state.currentOrderTime='${ot.id}'; navigateToItems();" class="rounded-2xl p-3.5 border-2 ${boxClass} shadow flex flex-col justify-between text-left active:scale-95 transition-all"><div class="flex items-start justify-between w-full"><div><span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold ${badgeClass}">${badgeText}</span><div class="text-2xl font-black ${titleColor} mt-1 font-mono">${ot.id}</div></div><div class="text-right"><span class="text-xs font-black ${countColor}">${sc}건</span><span class="block text-[10px] ${isAllCompleted ? 'text-emerald-500' : 'text-slate-500'} mt-0.5">품목완료 ${co}/${lineSpec.items.length}</span></div></div><div class="mt-3 w-full"><div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden"><div class="h-full ${isAllCompleted ? 'bg-emerald-400' : 'bg-gradient-to-r from-amber-400 to-cyan-400'} transition-all" style="width:${pct}%"></div></div></div></button>`;
       }).join("");
     }
 
     function navigateToItems() {
-      stopCameraScanner(); state.screen="ITEMS"; showOnlySection("screen-items");
+      stopCameraScanner();
+      state.screen = "ITEMS";
+      showOnlySection("screen-items");
       document.getElementById("header-Subtitle").textContent = `${getDayTypeLabel(state.currentDayType)} · ${state.currentLine}라인 · 품목 선택`;
-      renderItemButtons(); updateBottomButtonsContext();
+      renderItemButtons();
+      updateBottomButtonsContext();
     }
+
     function renderItemButtons() {
-      const b=document.getElementById("item-screen-day-badge"); b.textContent=getDayTypeLabel(state.currentDayType); b.className=state.currentDayType==="YESTERDAY"?"px-2 py-0.5 rounded-lg bg-indigo-500 text-white text-xs font-black":"px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
+      const b = document.getElementById("item-screen-day-badge");
+      b.textContent = getDayTypeLabel(state.currentDayType);
+      b.className = state.currentDayType === "YESTERDAY"
+        ? "px-2 py-0.5 rounded-lg bg-indigo-500 text-white text-xs font-black"
+        : "px-2 py-0.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-black";
       document.getElementById("selected-line-badge").textContent = `${state.currentLine}라인`;
-      const oB=document.getElementById("item-screen-order-badge"); if(state.currentOrderTime==="NONE") oB.classList.add("hidden"); else { oB.classList.remove("hidden"); oB.textContent=state.currentOrderTime; }
-      const lineSpec = LINES.find(l=>l.id===state.currentLine);
+      const oB = document.getElementById("item-screen-order-badge");
+      if (state.currentOrderTime === "NONE") oB.classList.add("hidden");
+      else { oB.classList.remove("hidden"); oB.textContent = state.currentOrderTime; }
+
+      const lineSpec = LINES.find(l => l.id === state.currentLine);
+      const ml = lineSpec.max;
+      const isSp = (state.currentLine === "31" || state.currentLine === "32");
       document.getElementById("item-buttons-container").innerHTML = lineSpec.items.map(itemId => {
-        const ml = getDynamicMax(state.currentOrderTime, state.currentLine, itemId, state.currentDayType);
-        const item = ITEMS.find(it=>it.id===itemId), r = ensureRecordSlot(state.currentOrderTime,state.currentLine,itemId,state.currentDayType);
-        const lS = r.lastScannedSeq||0, isF = lS>=ml, isM = r.isCompleted, dM = isM?lS:ml, isC = isF||isM, nS = isC?dM:lS+1, pct = dM===0?(isC?100:0):Math.min(100,Math.round((lS/dM)*100));
-        const dispNs = (state.currentLine === "31" || state.currentLine === "32") ? (isC ? dM - 1 : nS - 1) : nS;
-        return `<button type="button" onclick="navigateToScanner('${itemId}')" class="rounded-2xl p-4 bg-slate-900 border-2 ${isC?'border-emerald-500/70':lS>0?'border-cyan-500/60':'border-slate-800'} shadow flex flex-col justify-between text-left active:scale-95 transition-all"><div><div class="flex items-center justify-between"><span class="text-2xl font-black text-white">${item.name}</span><span class="px-2 py-0.5 rounded-lg text-[11px] font-black ${isC?'bg-emerald-500 text-slate-950':'bg-cyan-500/20 text-cyan-300'}">${isC?'완료됨':`대기 ${dispNs}번`}</span></div><div class="text-[10px] font-mono text-slate-500 mt-2 truncate">${!isC?buildExpectedQrString(state.currentLine,itemId,nS):'완료됨'}</div></div><div class="mt-3 pt-2 border-t border-slate-800/80 w-full"><div class="flex items-center justify-between text-xs mb-1"><span class="text-slate-400 font-medium">진행 순번</span><span class="font-extrabold text-white">${lS} / ${dM}번</span></div><div class="w-full h-2 bg-slate-950 rounded-full"><div class="h-full ${isC?'bg-emerald-400':'bg-gradient-to-r from-cyan-400 to-blue-500'} transition-all" style="width:${pct}%"></div></div></div></button>`;
+        const item = ITEMS.find(it => it.id === itemId);
+        const r = peekRecordSlot(state.currentOrderTime, state.currentLine, itemId, state.currentDayType);
+        const lS = r.lastScannedSeq || 0;
+        const isF = isSp ? false : (lS >= ml);
+        const isM = isSp ? false : !!r.isCompleted;
+        const dM = isM ? lS : ml;
+        const isC = isF || isM;
+        let nS = isC ? dM : lS + 1;
+        if (isSp && nS > ml) nS = 1;
+        const pct = dM === 0 ? (isC ? 100 : 0) : Math.min(100, Math.round((lS / dM) * 100));
+        const dispNs = isSp ? (nS - 1) : nS;
+        return `<button type="button" onclick="navigateToScanner('${itemId}')" class="rounded-2xl p-4 bg-slate-900 border-2 ${isC ? 'border-emerald-500/70' : lS > 0 ? 'border-cyan-500/60' : 'border-slate-800'} shadow flex flex-col justify-between text-left active:scale-95 transition-all"><div><div class="flex items-center justify-between"><span class="text-2xl font-black text-white">${item.name}</span><span class="px-2 py-0.5 rounded-lg text-[11px] font-black ${isC ? 'bg-emerald-500 text-slate-950' : 'bg-cyan-500/20 text-cyan-300'}">${isC ? '완료됨' : `대기 ${dispNs}번`}</span></div><div class="text-[10px] font-mono text-slate-500 mt-2 truncate">${!isC ? buildExpectedQrString(state.currentLine, itemId, nS) : '완료됨'}</div></div><div class="mt-3 pt-2 border-t border-slate-800/80 w-full"><div class="flex items-center justify-between text-xs mb-1"><span class="text-slate-400 font-medium">진행 순번</span><span class="font-extrabold text-white">${lS} / ${dM}번</span></div><div class="w-full h-2 bg-slate-950 rounded-full"><div class="h-full ${isC ? 'bg-emerald-400' : 'bg-gradient-to-r from-cyan-400 to-blue-500'} transition-all" style="width:${pct}%"></div></div></div></button>`;
       }).join("");
     }
 
     function buildExpectedQrString(lineId, itemId, seq) {
-      if(lineId==="31"||lineId==="32") { return `${lineId}${itemId.replace("/","")}${String(seq-1).padStart(2,'0')}`; }
-      else { const item = ITEMS.find(it=>it.id===itemId); return `${lineId}${item.code}${seq}`; }
+      if (lineId === "31" || lineId === "32") {
+        return `${lineId}${itemId.replace("/", "")}${String(seq - 1).padStart(2, '0')}`;
+      } else {
+        const item = ITEMS.find(it => it.id === itemId);
+        return `${lineId}${item.code}${seq}`;
+      }
     }
+
     function parsePalletQr(rQr) {
-      const c = normalizeDongleQrString(rQr), m3 = c.match(/^(31|32)(FC|FB|RC|RB)(\d{2})$/);
-      if(m3) { return { validFormat:true, cleanQr:c, lineId:m3[1], itemCode:null, matchedItemId:m3[2][0]+"/"+m3[2][1], seqNum:parseInt(m3[3],10)+1 }; }
-      const p = c.split("|").map(s=>s.trim()).filter(Boolean);
-      if(p.length<5) return {validFormat:false, cleanQr:c};
-      const iC=`|${p[1]}|${p[2]}|${p[3]}|`, sN=parseInt(p[4],10), mi=ITEMS.find(it=>it.code&&it.code.toUpperCase()===iC.toUpperCase());
-      return { validFormat:!isNaN(sN), cleanQr:c, lineId:p[0], itemCode:iC, matchedItemId:mi?mi.id:null, seqNum:sN };
+      const c = normalizeDongleQrString(rQr);
+      const m3 = c.match(/^(31|32)(FC|FB|RC|RB)(\d{2})$/);
+      if (m3) {
+        return { validFormat: true, cleanQr: c, lineId: m3[1], itemCode: null, matchedItemId: m3[2][0] + "/" + m3[2][1], seqNum: parseInt(m3[3], 10) + 1 };
+      }
+      const p = c.split("|").map(s => s.trim()).filter(Boolean);
+      if (p.length < 5) return { validFormat: false, cleanQr: c };
+      const iC = `|${p[1]}|${p[2]}|${p[3]}|`;
+      const sN = parseInt(p[4], 10);
+      const mi = ITEMS.find(it => it.code && it.code.toUpperCase() === iC.toUpperCase());
+      return { validFormat: !isNaN(sN), cleanQr: c, lineId: p[0], itemCode: iC, matchedItemId: mi ? mi.id : null, seqNum: sN };
     }
 
     function checkPreviousOrderCompletion(lineId, itemId, currentOrderTime, dayType) {
-      if (lineId === "31" || lineId === "32") return true; 
-      if (currentOrderTime === "00:10") return true; 
+      if (lineId === "31" || lineId === "32") return true;
+      if (currentOrderTime === "00:10") return true;
 
       const orderTimes = ORDER_TIMES.map(o => o.id);
       const currentIndex = orderTimes.indexOf(currentOrderTime);
       if (currentIndex <= 0) return true;
 
       const prevOrderTime = orderTimes[currentIndex - 1];
-      const prevRecord = ensureRecordSlot(prevOrderTime, lineId, itemId, dayType);
-      
-      return prevRecord.isCompleted;
+      const prevRecord = peekRecordSlot(prevOrderTime, lineId, itemId, dayType);
+      return !!prevRecord.isCompleted || (prevRecord.lastScannedSeq || 0) >= getLineMax(lineId);
     }
 
     function navigateToScanner(itemId) {
-      if(itemId) state.currentItem = itemId;
-      
+      if (itemId) state.currentItem = itemId;
+
       if (!checkPreviousOrderCompletion(state.currentLine, state.currentItem, state.currentOrderTime, state.currentDayType)) {
         showToast("직전 오더 스캔을 완료하지 않았습니다. 완료 후 스캔하도록 하세요.", "ERROR");
-        return; 
+        return;
       }
 
-      state.screen="SCANNER"; showOnlySection("screen-scanner");
+      state.screen = "SCANNER";
+      showOnlySection("screen-scanner");
       document.getElementById("header-Subtitle").textContent = `${getDayTypeLabel(state.currentDayType)} · ${state.currentLine}라인 · ${state.currentItem} 스캔`;
-      renderScannerScreenUI(); updateBottomButtonsContext();
-      if(state.externalScannerOnly) { stopCameraScanner(); showExternalScannerFallbackUI("외장 스캐너 전용 모드", "외장 스캐너(동글)로 스캔 시 즉시 판정됩니다."); } else { startCameraScanner(); }
-      
+      renderScannerScreenUI();
+      updateBottomButtonsContext();
+      if (state.externalScannerOnly) {
+        stopCameraScanner();
+        showExternalScannerFallbackUI("외장 스캐너 전용 모드", "외장 스캐너(동글)로 스캔 시 즉시 판정됩니다.");
+      } else {
+        startCameraScanner();
+      }
+
       setTimeout(() => {
         if (!isIOS) {
           const catcher = document.getElementById("hid-scanner-catcher");
-          if(catcher) { catcher.value = ""; catcher.focus(); }
+          if (catcher) { catcher.value = ""; catcher.focus(); }
         }
       }, 300);
     }
 
     function renderScannerScreenUI() {
-      const db=document.getElementById("scan-day-badge"); db.textContent=state.currentDayType==="YESTERDAY"?"전일":"당일"; db.className=state.currentDayType==="YESTERDAY"?"px-2 py-1 rounded-xl bg-indigo-500 text-white font-black text-xs":"px-2 py-1 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs";
+      const dbBadge = document.getElementById("scan-day-badge");
+      dbBadge.textContent = state.currentDayType === "YESTERDAY" ? "전일" : "당일";
+      dbBadge.className = state.currentDayType === "YESTERDAY"
+        ? "px-2 py-1 rounded-xl bg-indigo-500 text-white font-black text-xs"
+        : "px-2 py-1 rounded-xl bg-cyan-500 text-slate-950 font-black text-xs";
       document.getElementById("scan-line-badge").textContent = `${state.currentLine}라인`;
-      const ob=document.getElementById("scan-order-badge"); if(state.currentOrderTime==="NONE")ob.classList.add("hidden"); else{ob.classList.remove("hidden");ob.textContent=state.currentOrderTime;}
+      const ob = document.getElementById("scan-order-badge");
+      if (state.currentOrderTime === "NONE") ob.classList.add("hidden");
+      else { ob.classList.remove("hidden"); ob.textContent = state.currentOrderTime; }
       document.getElementById("scan-item-badge").textContent = state.currentItem;
 
-      const r = ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
+      const r = peekRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
-      let lS = r.lastScannedSeq||0;
-      const ml = getDynamicMax(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
-      
-      const isF = isSp ? false : (lS >= ml); 
-      const isM = r.isCompleted;
+      const lS = r.lastScannedSeq || 0;
+      const ml = getLineMax(state.currentLine);
+
+      const isF = isSp ? false : (lS >= ml);
+      const isM = isSp ? false : !!r.isCompleted;
       const dM = isM ? lS : ml;
       const isC = isF || isM;
-      
+
       let eS = isC ? dM : lS + 1;
       if (isSp && eS > ml) eS = 1;
 
       const sD = document.getElementById("scan-expected-seq-display");
       const qP = document.getElementById("scan-expected-qr-code");
-      
-      if(isC) { 
-          sD.innerHTML = `<span class="text-emerald-400">완료</span><span class="text-xs font-bold text-slate-400 ml-1">${isSp ? dM - 1 : dM}/${isSp ? dM - 1 : dM}번</span>`; 
-          qP.textContent = "완료된 오더입니다."; 
-      } else { 
-          sD.innerHTML = `${isSp ? eS - 1 : eS}<span class="text-xs font-bold text-slate-400 ml-0.5">/ ${isSp ? dM - 1 : dM}번</span>`; 
-          qP.textContent = buildExpectedQrString(state.currentLine,state.currentItem,eS); 
+
+      if (isC) {
+        sD.innerHTML = `<span class="text-emerald-400">완료</span><span class="text-xs font-bold text-slate-400 ml-1">${isSp ? dM - 1 : dM}/${isSp ? dM - 1 : dM}번</span>`;
+        qP.textContent = "완료된 오더입니다.";
+      } else {
+        sD.innerHTML = `${isSp ? eS - 1 : eS}<span class="text-xs font-bold text-slate-400 ml-0.5">/ ${isSp ? dM - 1 : dM}번</span>`;
+        qP.textContent = buildExpectedQrString(state.currentLine, state.currentItem, eS);
       }
-      
-      document.getElementById("btn-toggle-camera-mode").textContent = state.externalScannerOnly?"카메라 켜기":"외장 전용(카메라 끔)";
+
+      document.getElementById("btn-toggle-camera-mode").textContent = state.externalScannerOnly ? "카메라 켜기" : "외장 전용(카메라 끔)";
       document.getElementById("seq-progress-summary").textContent = `${lS} / ${dM}`;
-      
-      let gh = ""; 
-      for(let i=1;i<=dM;i++) {
+
+      let gh = "";
+      for (let i = 1; i <= dM; i++) {
         const isPa = r.passedSeqs && r.passedSeqs.includes(i);
         const isD = i <= lS;
         const isT = !isC && i === eS;
-        const bc = isD ? (isPa ? "bg-amber-500 text-slate-950 border-amber-300 shadow" : "bg-emerald-500 text-slate-950 border-emerald-300 shadow") : isT ? "bg-cyan-500/25 border-cyan-400 text-cyan-300 animate-pulse" : "bg-slate-950 border-slate-800 text-slate-500";
+        const bc = isD
+          ? (isPa ? "bg-amber-500 text-slate-950 border-amber-300 shadow" : "bg-emerald-500 text-slate-950 border-emerald-300 shadow")
+          : isT ? "bg-cyan-500/25 border-cyan-400 text-cyan-300 animate-pulse" : "bg-slate-950 border-slate-800 text-slate-500";
         gh += `<div class="h-8 rounded-lg border flex items-center justify-center text-[10px] font-mono ${bc}">${isSp ? i - 1 : i}</div>`;
       }
       document.getElementById("pallet-grid").innerHTML = gh;
 
-      const hL = document.getElementById("item-history-list"), hA = (r.history||[]).slice().reverse();
+      const hL = document.getElementById("item-history-list");
+      const hA = (r.history || []).slice().reverse();
       document.getElementById("history-count-label").textContent = `총 ${hA.length}건`;
-      if(hA.length===0) hL.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">기록이 없습니다.</div>`;
+      if (hA.length === 0) hL.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">기록이 없습니다.</div>`;
       else hL.innerHTML = hA.map(h => {
         const dispSeq = isSp ? h.seq - 1 : h.seq;
-        return `<div class="rounded-xl px-2.5 py-2 bg-slate-950 border border-slate-800/90 flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2 min-w-0"><span class="px-1.5 py-0.5 rounded font-black text-[10px] shrink-0 ${h.status==="OK"?"bg-emerald-500 text-slate-950":h.status==="PASS"?"bg-amber-400 text-slate-950":"bg-rose-500 text-white"}">${dispSeq}번 ${h.status==="OK"?"정상":h.status}</span><span class="font-mono text-[11px] text-slate-300 truncate">${h.qr}</span></div><span class="text-[10px] font-mono text-cyan-400 shrink-0">${h.time}</span></div>`;
+        return `<div class="rounded-xl px-2.5 py-2 bg-slate-950 border border-slate-800/90 flex items-center justify-between gap-2 text-xs"><div class="flex items-center gap-2 min-w-0"><span class="px-1.5 py-0.5 rounded font-black text-[10px] shrink-0 ${h.status === "OK" ? "bg-emerald-500 text-slate-950" : h.status === "PASS" ? "bg-amber-400 text-slate-950" : "bg-rose-500 text-white"}">${dispSeq}번 ${h.status === "OK" ? "정상" : h.status}</span><span class="font-mono text-[11px] text-slate-300 truncate">${h.qr}</span></div><span class="text-[10px] font-mono text-cyan-400 shrink-0">${h.time}</span></div>`;
       }).join("");
-      
+
       updateBottomButtonsContext();
     }
 
+    // =====================================================================
+    // 🔫 외장 스캐너(동글) + 카메라 QR 스캔
+    // =====================================================================
     const K2E = {'ㅂ':'q','ㅈ':'w','ㄷ':'e','ㄱ':'r','ㅅ':'t','ㅛ':'y','ㅕ':'u','ㅑ':'i','ㅐ':'o','ㅔ':'p','ㅁ':'a','ㄴ':'s','ㅇ':'d','ㄹ':'f','ㅎ':'g','ㅗ':'h','ㅓ':'j','ㅏ':'k','ㅣ':'l','ㅋ':'z','ㅌ':'x','ㅊ':'c','ㅍ':'v','ㅠ':'b','ㅜ':'n','ㅡ':'m','ㅃ':'Q','ㅉ':'W','ㄸ':'E','ㄲ':'R','ㅆ':'T','ㅒ':'O','ㅖ':'P','ᄀ':'R','ᄁ':'R','ᄂ':'S','ᄃ':'E','ᄄ':'E','ᄅ':'F','ᄆ':'A','ᄇ':'Q','ᄈ':'Q','ᄉ':'T','ᄊ':'T','ᄋ':'D','ᄌ':'W','ᄍ':'W','ᄎ':'C','ᄏ':'Z','ᄐ':'X','ᄑ':'V','ᄒ':'G','ᅡ':'K','ᅢ':'O','ᅣ':'I','ᅤ':'O','ᅥ':'J','ᅦ':'P','ᅧ':'U','ᅨ':'P','ᅩ':'H','ᅭ':'Y','ᅮ':'N','ᅲ':'B','ᅳ':'M','ᅵ':'L'};
-    function normalizeDongleQrString(r) { return r?r.split('').map(c=>K2E[c]||c).join('').toUpperCase().trim():""; }
+    function normalizeDongleQrString(r) { return r ? r.split('').map(c => K2E[c] || c).join('').toUpperCase().trim() : ""; }
 
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     let scannerTimeout = null;
@@ -1075,27 +1493,26 @@
 
     function setupExternalDongleScannerListener() {
       const catcher = document.getElementById("hid-scanner-catcher");
-      
+
       document.addEventListener("click", (e) => {
-        if(!isIOS && state.screen === "SCANNER") {
+        if (!isIOS && state.screen === "SCANNER") {
           const tag = e.target ? e.target.tagName : "";
-          if(tag !== "BUTTON" && tag !== "SELECT" && tag !== "INPUT") {
-            if(catcher) { catcher.focus(); }
+          if (tag !== "BUTTON" && tag !== "SELECT" && tag !== "INPUT") {
+            if (catcher) catcher.focus();
           }
         }
       });
 
       const processScannedData = (rawText) => {
-        if(rawText.length >= 3) {
+        if (rawText.length >= 3) {
           const code = normalizeDongleQrString(rawText);
-          if(code) onQrCodeScanned(code, "외장");
+          if (code) onQrCodeScanned(code, "외장");
         }
       };
 
-      catcher.addEventListener("input", (e) => {
-        if(isIOS || state.screen !== "SCANNER") { catcher.value = ""; return; }
-        
-        if(scannerTimeout) clearTimeout(scannerTimeout);
+      catcher.addEventListener("input", () => {
+        if (isIOS || state.screen !== "SCANNER") { catcher.value = ""; return; }
+        if (scannerTimeout) clearTimeout(scannerTimeout);
         scannerTimeout = setTimeout(() => {
           processScannedData(catcher.value);
           catcher.value = "";
@@ -1103,37 +1520,35 @@
       });
 
       window.addEventListener("keydown", (e) => {
-        if(state.screen !== "SCANNER") return;
-        
+        if (state.screen !== "SCANNER") return;
         const tag = document.activeElement ? document.activeElement.tagName : "";
         const id = document.activeElement ? document.activeElement.id : "";
-        if((tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") && id !== "hid-scanner-catcher") return;
+        if ((tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA") && id !== "hid-scanner-catcher") return;
 
-        if(e.key === "Enter" || e.key === "Tab") {
+        if (e.key === "Enter" || e.key === "Tab") {
           e.preventDefault();
-          if(scannerTimeout) clearTimeout(scannerTimeout);
-          
-          if(isIOS) {
-             processScannedData(iosBuffer);
-             iosBuffer = "";
+          if (scannerTimeout) clearTimeout(scannerTimeout);
+          if (isIOS) {
+            processScannedData(iosBuffer);
+            iosBuffer = "";
           } else {
-             processScannedData(catcher.value);
-             catcher.value = "";
+            processScannedData(catcher.value);
+            catcher.value = "";
           }
           return;
         }
 
-        if(isIOS) {
-          if(e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey) {
+        if (isIOS) {
+          if (e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey) {
             iosBuffer += e.key;
-            if(scannerTimeout) clearTimeout(scannerTimeout);
+            if (scannerTimeout) clearTimeout(scannerTimeout);
             scannerTimeout = setTimeout(() => {
               processScannedData(iosBuffer);
               iosBuffer = "";
             }, 150);
           }
         } else {
-          if(document.activeElement !== catcher && e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey) {
+          if (document.activeElement !== catcher && e.key && e.key.length === 1 && !e.ctrlKey && !e.altKey) {
             catcher.focus();
           }
         }
@@ -1142,401 +1557,514 @@
 
     async function startCameraScanner() {
       document.getElementById("camera-fallback-box").classList.add("hidden");
-      if(typeof Html5Qrcode==="undefined") return showExternalScannerFallbackUI("모듈 준비중","외장 스캐너 대기");
+      if (typeof Html5Qrcode === "undefined") return showExternalScannerFallbackUI("모듈 준비중", "외장 스캐너 대기");
       try {
-        if(html5QrCode&&isCameraRunning){ await html5QrCode.stop(); isCameraRunning=false; }
-        if(!html5QrCode) html5QrCode = new Html5Qrcode("qr-reader");
-        await html5QrCode.start({facingMode:state.facingMode}, {fps:30, qrbox:{width:300,height:300}, aspectRatio:1.0}, (text)=>onQrCodeScanned(text,"카메라"), ()=>{});
-        isCameraRunning=true;
-      }catch(e){ isCameraRunning=false; showExternalScannerFallbackUI("카메라 대기 모드","카메라를 열 수 없습니다. 사진 촬영 또는 외장 스캐너를 이용하세요."); }
-    }
-    
-    async function stopCameraScanner() { if(html5QrCode&&isCameraRunning){ try{await html5QrCode.stop();}catch(e){} isCameraRunning=false; } }
-    async function switchCameraFacing() { state.facingMode=state.facingMode==="environment"?"user":"environment"; if(!state.externalScannerOnly&&state.screen==="SCANNER") await startCameraScanner(); }
-    function toggleExternalScannerOnlyMode() { state.externalScannerOnly=!state.externalScannerOnly; saveStateToStorage(); if(state.externalScannerOnly){ stopCameraScanner(); showExternalScannerFallbackUI("외장 스캐너 전용 모드","외장 스캐너(동글)로 스캔 시 즉시 판정됩니다."); }else{ enableCameraMode(); } renderScannerScreenUI(); }
-    function enableCameraMode() { state.externalScannerOnly=false; saveStateToStorage(); renderScannerScreenUI(); startCameraScanner(); }
-    function showExternalScannerFallbackUI(t, m) { 
-      document.getElementById("camera-fallback-box").classList.remove("hidden"); 
-      document.getElementById("camera-fallback-title").textContent=t; 
-      document.getElementById("camera-error-msg").textContent=m;
-    }
-    
-    async function handleImageFileScan(e) {
-      const f=e.target.files&&e.target.files[0]; if(!f)return;
-      try{ if(!html5QrCode)html5QrCode=new Html5Qrcode("qr-reader"); const t=await html5QrCode.scanFile(f,true); onQrCodeScanned(t,"사진스캔"); }catch(err){ showToast("인식 실패","ERROR"); }finally{ e.target.value=""; }
+        if (html5QrCode && isCameraRunning) { await html5QrCode.stop(); isCameraRunning = false; }
+        if (!html5QrCode) html5QrCode = new Html5Qrcode("qr-reader");
+        await html5QrCode.start({ facingMode: state.facingMode }, { fps: 30, qrbox: { width: 300, height: 300 }, aspectRatio: 1.0 }, (text) => onQrCodeScanned(text, "카메라"), () => {});
+        isCameraRunning = true;
+      } catch (e) {
+        isCameraRunning = false;
+        showExternalScannerFallbackUI("카메라 대기 모드", "카메라를 열 수 없습니다. 사진 촬영 또는 외장 스캐너를 이용하세요.");
+      }
     }
 
-    function onQrCodeScanned(rT, src="스캐너") {
-      if(state.screen!=="SCANNER") return;
-      const nm=Date.now(), n=normalizeDongleQrString(rT); if(!n) return;
-      
+    async function stopCameraScanner() { if (html5QrCode && isCameraRunning) { try { await html5QrCode.stop(); } catch (e) {} isCameraRunning = false; } }
+    async function switchCameraFacing() { state.facingMode = state.facingMode === "environment" ? "user" : "environment"; if (!state.externalScannerOnly && state.screen === "SCANNER") await startCameraScanner(); }
+    function toggleExternalScannerOnlyMode() { state.externalScannerOnly = !state.externalScannerOnly; saveStateToStorage(); if (state.externalScannerOnly) { stopCameraScanner(); showExternalScannerFallbackUI("외장 스캐너 전용 모드", "외장 스캐너(동글)로 스캔 시 즉시 판정됩니다."); } else { enableCameraMode(); } renderScannerScreenUI(); }
+    function enableCameraMode() { state.externalScannerOnly = false; saveStateToStorage(); renderScannerScreenUI(); startCameraScanner(); }
+    function showExternalScannerFallbackUI(t, m) {
+      document.getElementById("camera-fallback-box").classList.remove("hidden");
+      document.getElementById("camera-fallback-title").textContent = t;
+      document.getElementById("camera-error-msg").textContent = m;
+    }
+
+    async function handleImageFileScan(e) {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      try { if (!html5QrCode) html5QrCode = new Html5Qrcode("qr-reader"); const t = await html5QrCode.scanFile(f, true); onQrCodeScanned(t, "사진스캔"); }
+      catch (err) { showToast("인식 실패", "ERROR"); }
+      finally { e.target.value = ""; }
+    }
+
+    function onQrCodeScanned(rT, src = "스캐너") {
+      if (state.screen !== "SCANNER") return;
+      const nm = Date.now(), n = normalizeDongleQrString(rT); if (!n) return;
+
       if (n === lastAcceptedQr && nm - lastAcceptedTimestamp < 3000) return;
       if (nm - lastAcceptedTimestamp < 800) return;
-      
-      lastAcceptedQr = n; 
+
+      lastAcceptedQr = n;
       lastAcceptedTimestamp = nm;
-      
-      const r = ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
-      if(r.isCompleted) return showScanFeedbackOverlay("PASS", "완료된 오더입니다", "스캔완료가 해제되어야 스캔 가능합니다.");
+
+      const key = getRecordKey(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+      const r = ensureRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
-      const ml = getDynamicMax(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
-      let lS = r.lastScannedSeq || 0;
-      
-      if(!isSp && lS >= ml) return showScanFeedbackOverlay("COMPLETE", "목표수량 모두 완료", "스캔을 종료합니다.");
+      if (!isSp && r.isCompleted) return showScanFeedbackOverlay("PASS", "완료된 오더입니다", "스캔완료가 해제되어야 스캔 가능합니다.");
+
+      const ml = getLineMax(state.currentLine);
+      const lS = r.lastScannedSeq || 0;
+      if (!isSp && lS >= ml) return showScanFeedbackOverlay("COMPLETE", "목표수량 모두 완료", "스캔을 종료합니다.");
 
       let eS = lS + 1;
-      
       if (isSp && eS > ml) {
-          eS = 1; 
-          r.passedSeqs = []; 
+        eS = 1;
+        r.passedSeqs = [];
       }
 
       const eQ = buildExpectedQrString(state.currentLine, state.currentItem, eS);
       const p = parsePalletQr(n);
       const ts = getFormattedTimestamps();
-      
-      const dispEs = isSp ? eS - 1 : eS; 
+
+      const dispEs = isSp ? eS - 1 : eS;
       const dispNext = isSp ? (eS % ml) : eS + 1;
-      
-      if(n===eQ.toUpperCase() || (p.validFormat && p.lineId===state.currentLine && p.matchedItemId===state.currentItem && p.seqNum===eS)) {
-        r.lastScannedSeq = eS; 
-        r.history.push({seq:eS,status:"OK",qr:n,time:ts.timeStr,fullTime:ts.fullTime,timestampMs:nm,device:`클라우드(${src})`,message:`${dispEs}번 정상`});
-        saveStateToStorage(); broadcastStateSync(); renderScannerScreenUI();
-        if(eS>=ml){ playSoundFeedback("COMPLETE"); showScanFeedbackOverlay("COMPLETE",`${dispEs}번 정상! (전체 완료)`,`투입 완료됨.`); } else { playSoundFeedback("OK"); showScanFeedbackOverlay("OK",`${dispEs}번 정상 (OK)`,`다음 대기: ${dispNext}번`); }
+
+      if (n === eQ.toUpperCase() || (p.validFormat && p.lineId === state.currentLine && p.matchedItemId === state.currentItem && p.seqNum === eS)) {
+        r.lastScannedSeq = eS;
+        r.updatedAt = nm;
+        r.history.push({ seq: eS, status: "OK", qr: n, time: ts.timeStr, fullTime: ts.fullTime, timestampMs: nm, device: `클라우드(${src})`, message: `${dispEs}번 정상` });
+        saveStateToStorage();
+        syncRecordKey(key);
+        renderScannerScreenUI();
+        if (!isSp && eS >= ml) {
+          playSoundFeedback("COMPLETE");
+          showScanFeedbackOverlay("COMPLETE", `${dispEs}번 정상! (전체 완료)`, "투입 완료됨.");
+        } else {
+          playSoundFeedback("OK");
+          showScanFeedbackOverlay("OK", `${dispEs}번 정상 (OK)`, `다음 대기: ${dispNext}번`);
+        }
         updateLastScanBanner("OK", `${dispEs}번 정상 투입`, n, ts.timeStr);
       } else {
-        let nR = "규격 불일치"; if(p.validFormat){ const rr=[]; if(p.lineId!==state.currentLine)rr.push("라인불일치"); if(p.matchedItemId!==state.currentItem)rr.push("품목불일치"); if(p.seqNum!==eS)rr.push("순번불일치"); if(rr.length>0)nR=rr.join(", "); }
-        r.history.push({seq:eS,status:"NG",qr:n,time:ts.timeStr,fullTime:ts.fullTime,timestampMs:nm,device:`클라우드(${src})`,message:nR});
-        saveStateToStorage(); broadcastStateSync(); renderScannerScreenUI(); playSoundFeedback("NG"); showScanFeedbackOverlay("NG","오류(NG)!",nR); updateLastScanBanner("NG",`오류: ${nR}`,n,ts.timeStr);
+        let nR = "규격 불일치";
+        if (p.validFormat) {
+          const rr = [];
+          if (p.lineId !== state.currentLine) rr.push("라인불일치");
+          if (p.matchedItemId !== state.currentItem) rr.push("품목불일치");
+          if (p.seqNum !== eS) rr.push("순번불일치");
+          if (rr.length > 0) nR = rr.join(", ");
+        }
+        r.updatedAt = nm;
+        r.history.push({ seq: eS, status: "NG", qr: n, time: ts.timeStr, fullTime: ts.fullTime, timestampMs: nm, device: `클라우드(${src})`, message: nR });
+        saveStateToStorage();
+        syncRecordKey(key);
+        renderScannerScreenUI();
+        playSoundFeedback("NG");
+        showScanFeedbackOverlay("NG", "오류(NG)!", nR);
+        updateLastScanBanner("NG", `오류: ${nR}`, n, ts.timeStr);
       }
     }
 
     function showScanFeedbackOverlay(s, t, sub) {
-      const o=document.getElementById("scan-feedback-overlay"); if(!o)return; if(feedbackTimeoutId)clearTimeout(feedbackTimeoutId);
-      const bg = s==="NG"?"ng-alarm-flash text-white":s==="PASS"?"bg-amber-500/95 text-slate-950":s==="COMPLETE"?"bg-gradient-to-br from-emerald-500 to-cyan-600 text-slate-950":"bg-emerald-600/95 text-white";
-      o.className=`absolute inset-0 z-30 flex flex-col items-center justify-center p-4 text-center backdrop-blur-md transition-all ${bg}`;
-      o.innerHTML=`<span class="px-3 py-1 rounded-full text-xs font-black bg-black/25 border border-white/30 mb-2">${s}</span><div class="text-xl font-black">${t}</div><div class="text-xs font-bold mt-1.5 opacity-95">${sub}</div>`;
-      o.classList.remove("hidden"); feedbackTimeoutId=setTimeout(()=>o.classList.add("hidden"), s==="NG"?1900:1200);
+      const o = document.getElementById("scan-feedback-overlay"); if (!o) return;
+      if (feedbackTimeoutId) clearTimeout(feedbackTimeoutId);
+      const bg = s === "NG" ? "ng-alarm-flash text-white" : s === "PASS" ? "bg-amber-500/95 text-slate-950" : s === "COMPLETE" ? "bg-gradient-to-br from-emerald-500 to-cyan-600 text-slate-950" : "bg-emerald-600/95 text-white";
+      o.className = `absolute inset-0 z-30 flex flex-col items-center justify-center p-4 text-center backdrop-blur-md transition-all ${bg}`;
+      o.innerHTML = `<span class="px-3 py-1 rounded-full text-xs font-black bg-black/25 border border-white/30 mb-2">${s}</span><div class="text-xl font-black">${t}</div><div class="text-xs font-bold mt-1.5 opacity-95">${sub}</div>`;
+      o.classList.remove("hidden");
+      feedbackTimeoutId = setTimeout(() => o.classList.add("hidden"), s === "NG" ? 1900 : 1200);
     }
-    
+
     function updateLastScanBanner(st, t, d, tm) {
-      const b=document.getElementById("last-scan-banner"), i=document.getElementById("last-scan-icon"), te=document.getElementById("last-scan-title");
-      if(st==="OK"){b.className="rounded-2xl p-3 border bg-emerald-950/40 border-emerald-500/50 flex items-center justify-between gap-2";i.className="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-xs shrink-0";i.textContent="정상";te.className="text-sm font-extrabold text-emerald-300 truncate";}
-      else if(st==="PASS"){b.className="rounded-2xl p-3 border bg-amber-950/40 border-amber-500/50 flex items-center justify-between gap-2";i.className="w-9 h-9 rounded-xl bg-amber-400 flex items-center justify-center text-slate-950 font-black text-xs shrink-0";i.textContent="PASS";te.className="text-sm font-extrabold text-amber-300 truncate";}
-      else{b.className="rounded-2xl p-3 border bg-rose-950/50 border-rose-500/60 flex items-center justify-between gap-2";i.className="w-9 h-9 rounded-xl bg-rose-600 flex items-center justify-center text-white font-black text-xs shrink-0";i.textContent="NG";te.className="text-sm font-extrabold text-rose-300 truncate";}
-      te.textContent=t; document.getElementById("last-scan-detail").textContent=d; document.getElementById("last-scan-time").textContent=tm;
+      const b = document.getElementById("last-scan-banner"), i = document.getElementById("last-scan-icon"), te = document.getElementById("last-scan-title");
+      if (st === "OK") { b.className = "rounded-2xl p-3 border bg-emerald-950/40 border-emerald-500/50 flex items-center justify-between gap-2"; i.className = "w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-xs shrink-0"; i.textContent = "정상"; te.className = "text-sm font-extrabold text-emerald-300 truncate"; }
+      else if (st === "PASS") { b.className = "rounded-2xl p-3 border bg-amber-950/40 border-amber-500/50 flex items-center justify-between gap-2"; i.className = "w-9 h-9 rounded-xl bg-amber-400 flex items-center justify-center text-slate-950 font-black text-xs shrink-0"; i.textContent = "PASS"; te.className = "text-sm font-extrabold text-amber-300 truncate"; }
+      else { b.className = "rounded-2xl p-3 border bg-rose-950/50 border-rose-500/60 flex items-center justify-between gap-2"; i.className = "w-9 h-9 rounded-xl bg-rose-600 flex items-center justify-center text-white font-black text-xs shrink-0"; i.textContent = "NG"; te.className = "text-sm font-extrabold text-rose-300 truncate"; }
+      te.textContent = t; document.getElementById("last-scan-detail").textContent = d; document.getElementById("last-scan-time").textContent = tm;
     }
 
     function updateBottomButtonsContext() {
-      const pt=document.getElementById("btn-pass-text"), rt=document.getElementById("btn-reset-text");
-      if(state.screen==="SCANNER"&&state.currentLine&&state.currentItem) {
-        const r=ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType), ml=getDynamicMax(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
-        const ls=r.lastScannedSeq||0;
-        const isSp = (state.currentLine === "31" || state.currentLine === "32"); 
+      const pt = document.getElementById("btn-pass-text"), rt = document.getElementById("btn-reset-text");
+      if (state.screen === "SCANNER" && state.currentLine && state.currentItem) {
+        const r = peekRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+        const ml = getLineMax(state.currentLine);
+        const ls = r.lastScannedSeq || 0;
+        const isSp = (state.currentLine === "31" || state.currentLine === "32");
         const dispNext = isSp ? (ls % ml) : ls + 1;
-        
+
         if (isSp) {
-            pt.textContent = `${dispNext}번 PASS (관리자)`;
-            rt.textContent = "무한 루프 중";
+          pt.textContent = `${dispNext}번 PASS (관리자)`;
+          rt.textContent = "무한 루프 중";
         } else {
-            pt.textContent = (r.isCompleted||ls>=ml)?"PASS(완료)":`${dispNext}번 PASS`; 
-            rt.textContent = r.isCompleted?"스캔완료 취소":`${state.currentItem} 스캔완료`;
+          pt.textContent = (r.isCompleted || ls >= ml) ? "PASS(완료)" : `${dispNext}번 PASS`;
+          rt.textContent = r.isCompleted ? "스캔완료 취소" : `${state.currentItem} 스캔완료`;
         }
-      } else { pt.textContent="PASS"; rt.textContent="스캔완료"; }
-    }
-    
-    function handlePassButtonClick() {
-      if(state.screen!=="SCANNER"||!state.currentLine||!state.currentItem) return showToast("스캔 화면에서 사용하세요.","INFO");
-      
-      const isSp = (state.currentLine === "31" || state.currentLine === "32");
-      if (isSp) {
-          openPinModal("PASS"); 
       } else {
-          executePassLogic(); 
+        pt.textContent = "PASS";
+        rt.textContent = "스캔완료";
       }
     }
-    
-    function executePassLogic() {
-      const r=ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
-      const ml=getDynamicMax(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
-      let ls = r.lastScannedSeq||0;
-      
+
+    function handlePassButtonClick() {
+      if (state.screen !== "SCANNER" || !state.currentLine || !state.currentItem) return showToast("스캔 화면에서 사용하세요.", "INFO");
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
-      if(!isSp && (r.isCompleted || ls>=ml)) return showToast("완료된 상태입니다.","INFO");
-      
-      let pS = ls + 1;
-      
-      if (isSp && pS > ml) {
-          pS = 1;
-          r.passedSeqs = [];
-      }
-      
-      r.lastScannedSeq=pS; 
-      if(!r.passedSeqs.includes(pS)) r.passedSeqs.push(pS);
-      
-      const ts=getFormattedTimestamps();
-      const dispPs = isSp ? pS - 1 : pS; 
-      const dispNext = isSp ? (pS % ml) : pS + 1;
-      
-      r.history.push({seq:pS,status:"PASS",qr:"PASS처리",time:ts.timeStr,fullTime:ts.fullTime,timestampMs:Date.now(),device:"수동입력",message:"수동 PASS"});
-      saveStateToStorage(); broadcastStateSync(); renderScannerScreenUI(); playSoundFeedback("PASS");
-      showScanFeedbackOverlay("PASS",`${dispPs}번 PASS 완료`, (!isSp && pS>=ml)?"목표 달성":`다음 대기: ${dispNext}번`); 
-      updateLastScanBanner("PASS",`${dispPs}번 수동 PASS`,`다음 대기: ${dispNext}번`,ts.timeStr);
+      if (isSp) openPinModal("PASS");
+      else executePassLogic();
     }
-    
+
+    function executePassLogic() {
+      const key = getRecordKey(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+      const r = ensureRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+      const ml = getLineMax(state.currentLine);
+      const ls = r.lastScannedSeq || 0;
+
+      const isSp = (state.currentLine === "31" || state.currentLine === "32");
+      if (!isSp && (r.isCompleted || ls >= ml)) return showToast("완료된 상태입니다.", "INFO");
+
+      let pS = ls + 1;
+      if (isSp && pS > ml) {
+        pS = 1;
+        r.passedSeqs = [];
+      }
+
+      const nowMs = Date.now();
+      r.lastScannedSeq = pS;
+      r.updatedAt = nowMs;
+      if (!r.passedSeqs.includes(pS)) r.passedSeqs.push(pS);
+
+      const ts = getFormattedTimestamps();
+      const dispPs = isSp ? pS - 1 : pS;
+      const dispNext = isSp ? (pS % ml) : pS + 1;
+
+      r.history.push({ seq: pS, status: "PASS", qr: "PASS처리", time: ts.timeStr, fullTime: ts.fullTime, timestampMs: nowMs, device: "수동입력", message: "수동 PASS" });
+      saveStateToStorage();
+      syncRecordKey(key);
+      renderScannerScreenUI();
+      playSoundFeedback("PASS");
+      showScanFeedbackOverlay("PASS", `${dispPs}번 PASS 완료`, (!isSp && pS >= ml) ? "목표 달성" : `다음 대기: ${dispNext}번`);
+      updateLastScanBanner("PASS", `${dispPs}번 수동 PASS`, `다음 대기: ${dispNext}번`, ts.timeStr);
+    }
+
     function handleScanCompleteButtonClick() {
-      if(state.screen!=="SCANNER"||!state.currentLine||!state.currentItem) return showToast("스캔 화면에서 완료버튼을 누르세요.","INFO");
-      const r=ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType);
-      const m=document.getElementById("confirm-modal"), t=document.getElementById("confirm-modal-title"), d=document.getElementById("confirm-modal-desc"), b=document.getElementById("confirm-modal-ok-btn");
-      if(r.isCompleted) { t.textContent="스캔완료 취소"; d.textContent="완료 상태를 해제하고 스캔을 다시 재개하시겠습니까?"; b.onclick=()=>{r.isCompleted=false; saveStateToStorage(); broadcastStateSync(); renderScannerScreenUI(); closeConfirmModal(); showToast("재개되었습니다.","INFO");}; }
-      else { const isSp = (state.currentLine === "31" || state.currentLine === "32"); const dispLs = isSp ? (r.lastScannedSeq||0) - 1 : (r.lastScannedSeq||0); t.textContent="스캔완료"; d.textContent=`현재 순번(${dispLs < 0 ? 0 : dispLs}번)을 끝으로 스캔을 완료 처리(잠금)하시겠습니까?`; b.onclick=()=>{r.isCompleted=true; saveStateToStorage(); broadcastStateSync(); renderScannerScreenUI(); closeConfirmModal(); showToast("완료 처리되었습니다.","SUCCESS");}; }
+      if (state.screen !== "SCANNER" || !state.currentLine || !state.currentItem) return showToast("스캔 화면에서 완료버튼을 누르세요.", "INFO");
+      const isSp = (state.currentLine === "31" || state.currentLine === "32");
+      if (isSp) return showToast("31/32라인은 상시 무한 루프 라인입니다.", "INFO");
+
+      const key = getRecordKey(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+      const r = ensureRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType);
+      const m = document.getElementById("confirm-modal"), t = document.getElementById("confirm-modal-title"), d = document.getElementById("confirm-modal-desc"), b = document.getElementById("confirm-modal-ok-btn");
+      if (r.isCompleted) {
+        t.textContent = "스캔완료 취소";
+        d.textContent = "완료 상태를 해제하고 스캔을 다시 재개하시겠습니까?";
+        b.onclick = () => {
+          r.isCompleted = false;
+          r.updatedAt = Date.now();
+          saveStateToStorage();
+          syncRecordKey(key);
+          renderScannerScreenUI();
+          closeConfirmModal();
+          showToast("재개되었습니다.", "INFO");
+        };
+      } else {
+        const dispLs = r.lastScannedSeq || 0;
+        t.textContent = "스캔완료";
+        d.textContent = `현재 순번(${dispLs}번)을 끝으로 스캔을 완료 처리(잠금)하시겠습니까?`;
+        b.onclick = () => {
+          r.isCompleted = true;
+          r.updatedAt = Date.now();
+          saveStateToStorage();
+          syncRecordKey(key);
+          renderScannerScreenUI();
+          closeConfirmModal();
+          showToast("완료 처리되었습니다.", "SUCCESS");
+        };
+      }
       m.classList.remove("hidden");
     }
     function closeConfirmModal() { document.getElementById("confirm-modal").classList.add("hidden"); }
 
+    // =====================================================================
+    // 📊 최근 7일 이력 조회 및 내보내기 (날짜별 정확 매칭 수정 완료)
+    // =====================================================================
     function populateHistoryFilterOptions() {
       const sel = document.getElementById("filter-order-time");
-      if(sel) {
-        let html = `<option value="ALL" style="background:#0f172a; color:#fff;">전체 오더시간</option>`; 
-        ORDER_TIMES.forEach(ot => html += `<option value="${ot.id}" style="background:#0f172a; color:#fff;">${ot.id} (${ot.step})</option>`); 
-        html += `<option value="NONE" style="background:#0f172a; color:#fff;">상시 (31/32라인)</option>`; 
+      if (sel) {
+        let html = `<option value="ALL" style="background:#0f172a; color:#fff;">전체 오더시간</option>`;
+        ORDER_TIMES.forEach(ot => html += `<option value="${ot.id}" style="background:#0f172a; color:#fff;">${ot.id} (${ot.step})</option>`);
+        html += `<option value="NONE" style="background:#0f172a; color:#fff;">상시 (31/32라인)</option>`;
         sel.innerHTML = html;
       }
-      
+
       const selDay = document.getElementById("filter-day-type");
-      if(selDay) {
+      if (selDay) {
+        const prevVal = selDay.value || "ALL";
         let html = `<option value="ALL" style="background:#0f172a; color:#fff;">전체 (최근 7일)</option>`;
-        for(let i=0; i<7; i++) {
-          const d = new Date();
-          d.setDate(d.getDate() - i);
-          const dStr = formatDateObj(d);
+        for (let i = 0; i < RETENTION_DAYS; i++) {
+          const dStr = getDateOffsetStr(i);
           const label = i === 0 ? `오늘 (${dStr.slice(5)})` : i === 1 ? `어제 (${dStr.slice(5)})` : `${i}일 전 (${dStr.slice(5)})`;
           html += `<option value="${dStr}" style="background:#0f172a; color:#fff;">${label}</option>`;
         }
         selDay.innerHTML = html;
+        if (Array.from(selDay.options).some(o => o.value === prevVal)) selDay.value = prevVal;
       }
     }
-    
-    function getLast7DateStrs() {
-      const arr = [];
-      for(let i=0; i<7; i++) {
-        const d = new Date();
-        d.setDate(d.getDate() - i);
-        arr.push(formatDateObj(d));
-      }
-      return arr;
+
+    function onHistoryDateFilterChange() {
+      renderServerHistoryModalList();
     }
-    function collectAllScanHistoryEntries(fDay="ALL", fOrder="ALL", fLine="ALL", fStat="ALL") {
+
+    function collectAllScanHistoryEntries(fDay = "ALL", fOrder = "ALL", fLine = "ALL", fStat = "ALL") {
       const all = [];
-      let targetDates = [];
-      if(fDay === "ALL") {
-        targetDates = getLast7DateStrs();
-        Object.keys(state.records).forEach(k => {
-          const p = k.split("__");
-          if(p.length === 4 && !targetDates.includes(p[0])) { targetDates.push(p[0]); }
-        });
-      } else {
-        targetDates = [fDay];
-      }
+      const todayStr = getTodayDateStr();
+      const targetDates = (fDay === "ALL") ? getLast7DateStrs() : [fDay];
 
       targetDates.forEach(dt => {
         LINES.forEach(line => {
-          if(fLine!=="ALL"&&line.id!==fLine) return;
-          const ots = (line.id==="31"||line.id==="32") ? [{id:"NONE"}] : ORDER_TIMES;
+          if (fLine !== "ALL" && line.id !== fLine) return;
+          const ots = (line.id === "31" || line.id === "32") ? [{ id: "NONE" }] : ORDER_TIMES;
           ots.forEach(ot => {
-            if(fOrder!=="ALL"&&ot.id!==fOrder) return;
+            if (fOrder !== "ALL" && ot.id !== fOrder) return;
             line.items.forEach(itemId => {
-              const r = ensureRecordSlot(ot.id, line.id, itemId, dt);
-              if(r&&r.history) r.history.forEach((h,idx)=>{ if(fStat!=="ALL"&&h.status!==fStat) return; all.push({ dayType:dt, dayLabel:(dt === getTodayDateStr() ? "오늘" : dt), orderDate:getTargetDateByDayType(dt), orderTime:ot.id, lineId:line.id, itemId:itemId, seq:h.seq, status:h.status, qr:h.qr, time:h.time, fullTime:h.fullTime, device:h.device, message:h.message, sortIndex:h.timestampMs||idx }); });
+              const safeItemId = itemId.replace(/[\.\#\$\/\[\]]/g, "-");
+              const k = `${dt}__${ot.id}__${line.id}__${safeItemId}`;
+              const r = state.records[k];
+              if (r && Array.isArray(r.history)) {
+                r.history.forEach((h, idx) => {
+                  if (fStat !== "ALL" && h.status !== fStat) return;
+                  all.push({
+                    dayType: dt,
+                    dayLabel: (dt === todayStr) ? "오늘" : dt,
+                    orderDate: dt,
+                    orderTime: ot.id,
+                    lineId: line.id,
+                    itemId: itemId,
+                    seq: h.seq,
+                    status: h.status,
+                    qr: h.qr,
+                    time: h.time,
+                    fullTime: h.fullTime,
+                    device: h.device,
+                    message: h.message,
+                    sortIndex: h.timestampMs || idx
+                  });
+                });
+              }
             });
           });
         });
       });
-      return all.sort((a,b)=>b.sortIndex-a.sortIndex);
+      return all.sort((a, b) => b.sortIndex - a.sortIndex);
     }
-    function openHistoryExportModal() { document.getElementById("history-export-modal").classList.remove("hidden"); renderServerHistoryModalList(); }
+
+    function openHistoryExportModal() {
+      populateHistoryFilterOptions();
+      document.getElementById("history-export-modal").classList.remove("hidden");
+      renderServerHistoryModalList();
+    }
     function closeHistoryExportModal() { document.getElementById("history-export-modal").classList.add("hidden"); }
+
     function renderServerHistoryModalList() {
-      const fDay=document.getElementById("filter-day-type").value, fOrder=document.getElementById("filter-order-time").value, fLine=document.getElementById("filter-line").value, fStat=document.getElementById("filter-status").value;
-      const ents = collectAllScanHistoryEntries(fDay,fOrder,fLine,fStat);
-      let ok=0, pa=0, ng=0; ents.forEach(e=>{if(e.status==="OK")ok++;else if(e.status==="PASS")pa++;else ng++;});
-      document.getElementById("export-total-count").textContent=`${ents.length}건`; document.getElementById("export-ok-count").textContent=ok; document.getElementById("export-pass-count").textContent=pa; document.getElementById("export-ng-count").textContent=ng;
+      const fDay = document.getElementById("filter-day-type").value;
+      const fOrder = document.getElementById("filter-order-time").value;
+      const fLine = document.getElementById("filter-line").value;
+      const fStat = document.getElementById("filter-status").value;
+      const ents = collectAllScanHistoryEntries(fDay, fOrder, fLine, fStat);
+      const todayStr = getTodayDateStr();
+
+      let ok = 0, pa = 0, ng = 0;
+      ents.forEach(e => { if (e.status === "OK") ok++; else if (e.status === "PASS") pa++; else ng++; });
+      document.getElementById("export-total-count").textContent = `${ents.length}건`;
+      document.getElementById("export-ok-count").textContent = ok;
+      document.getElementById("export-pass-count").textContent = pa;
+      document.getElementById("export-ng-count").textContent = ng;
+
       const el = document.getElementById("server-history-modal-list");
-      if(ents.length===0){ el.innerHTML=`<div class="text-xs text-slate-500 text-center py-10">이력이 없습니다.</div>`; return; }
-      el.innerHTML=ents.map(e=>{
-        const isOk=e.status==="OK", isPa=e.status==="PASS", bc=isOk?"bg-emerald-500 text-slate-950":isPa?"bg-amber-400 text-slate-950":"bg-rose-500 text-white", sl=isOk?"정상":isPa?"PASS":"NG", dbc=e.dayType==="YESTERDAY"?"bg-indigo-500/25 text-indigo-300":"bg-cyan-500/20 text-cyan-300";
+      if (ents.length === 0) {
+        el.innerHTML = `<div class="text-xs text-slate-500 text-center py-10">이력이 없습니다.</div>`;
+        return;
+      }
+      el.innerHTML = ents.map(e => {
+        const isOk = e.status === "OK", isPa = e.status === "PASS";
+        const bc = isOk ? "bg-emerald-500 text-slate-950" : isPa ? "bg-amber-400 text-slate-950" : "bg-rose-500 text-white";
+        const sl = isOk ? "정상" : isPa ? "PASS" : "NG";
+        const dbc = (e.orderDate === todayStr) ? "bg-cyan-500/20 text-cyan-300 border-cyan-500/30" : "bg-indigo-500/25 text-indigo-300 border-indigo-500/30";
         const dispSeq = (e.lineId === "31" || e.lineId === "32") ? e.seq - 1 : e.seq;
-        return `<div class="rounded-xl p-2.5 bg-slate-900 border border-slate-800 text-xs flex flex-col gap-1"><div class="flex items-center justify-between gap-1"><div class="flex items-center gap-1.5 flex-wrap"><span class="px-1.5 py-0.5 rounded border font-black text-[10px] ${dbc}">${e.dayLabel}</span><span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black text-[10px]">${e.orderTime}</span><span class="px-1.5 py-0.5 rounded bg-blue-600/30 text-blue-200 font-black text-[10px]">${e.lineId}라인</span><span class="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-black text-[10px]">${e.itemId}</span><span class="px-1.5 py-0.5 rounded font-black text-[10px] ${bc}">${dispSeq}번 ${sl}</span></div><span class="text-[11px] font-mono font-bold text-cyan-300">${e.fullTime}</span></div><div class="flex items-center justify-between text-[11px] text-slate-400"><span class="truncate font-mono">${e.qr}</span><span class="text-[10px] shrink-0">${e.device}</span></div></div>`;
+        return `<div class="rounded-xl p-2.5 bg-slate-900 border border-slate-800 text-xs flex flex-col gap-1"><div class="flex items-center justify-between gap-1"><div class="flex items-center gap-1.5 flex-wrap"><span class="px-1.5 py-0.5 rounded border font-black text-[10px] ${dbc}">${e.dayLabel}</span><span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-black text-[10px]">${e.orderTime}</span><span class="px-1.5 py-0.5 rounded bg-blue-600/30 text-blue-200 font-black text-[10px]">${e.lineId}라인</span><span class="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 font-black text-[10px]">${e.itemId}</span><span class="px-1.5 py-0.5 rounded font-black text-[10px] ${bc}">${dispSeq}번 ${sl}</span></div><span class="text-[11px] font-mono font-bold text-cyan-300 shrink-0">${e.fullTime}</span></div><div class="flex items-center justify-between text-[11px] text-slate-400"><span class="truncate font-mono">${e.qr}</span><span class="text-[10px] shrink-0">${e.device}</span></div></div>`;
       }).join("");
     }
-    
+
     function buildCsvContent() {
-      const ents = collectAllScanHistoryEntries(document.getElementById("filter-day-type").value, document.getElementById("filter-order-time").value, document.getElementById("filter-line").value, document.getElementById("filter-status").value).reverse();
+      const ents = collectAllScanHistoryEntries(
+        document.getElementById("filter-day-type").value,
+        document.getElementById("filter-order-time").value,
+        document.getElementById("filter-line").value,
+        document.getElementById("filter-status").value
+      ).reverse();
       const r = ["번호,오더구분,오더일자,스캔시간,발행시간,라인,품목,순번,결과,QR,단말,상세"];
-      ents.forEach((e,i) => {
+      ents.forEach((e, i) => {
         const dispSeq = (e.lineId === "31" || e.lineId === "32") ? e.seq - 1 : e.seq;
-        r.push([i+1, `"${e.dayLabel}"`, `"${e.orderDate}"`, `"${e.fullTime}"`, `"${e.orderTime}"`, `"${e.lineId}라인"`, `"${e.itemId}"`, `${dispSeq}번`, `"${e.status==="OK"?"정상":e.status==="PASS"?"PASS":"NG"}"`, `"${String(e.qr).replace(/"/g,'""')}"`, `"${e.device}"`, `"${String(e.message).replace(/"/g,'""')}"`].join(","));
+        r.push([i + 1, `"${e.dayLabel}"`, `"${e.orderDate}"`, `"${e.fullTime}"`, `"${e.orderTime}"`, `"${e.lineId}라인"`, `"${e.itemId}"`, `${dispSeq}번`, `"${e.status === "OK" ? "정상" : e.status === "PASS" ? "PASS" : "NG"}"`, `"${String(e.qr).replace(/"/g, '""')}"`, `"${e.device}"`, `"${String(e.message).replace(/"/g, '""')}"`].join(","));
       });
       return "\uFEFF" + r.join("\r\n");
     }
+
     function buildMessengerReportText() {
-      const ents = collectAllScanHistoryEntries(document.getElementById("filter-day-type").value, document.getElementById("filter-order-time").value, document.getElementById("filter-line").value, document.getElementById("filter-status").value).reverse();
+      const ents = collectAllScanHistoryEntries(
+        document.getElementById("filter-day-type").value,
+        document.getElementById("filter-order-time").value,
+        document.getElementById("filter-line").value,
+        document.getElementById("filter-status").value
+      ).reverse();
       const r = ["[스캔이력 보고]", "■ 출력: " + getFormattedTimestamps().fullTime, "■ 건수: " + ents.length + "건", "-----------------------"];
-      ents.forEach((e,i) => { const dispSeq = (e.lineId === "31" || e.lineId === "32") ? e.seq - 1 : e.seq; r.push((i+1) + ". [" + e.dayLabel + "][" + e.fullTime + "] 오더:" + e.orderTime + " | " + e.lineId + "라인 | " + e.itemId + " | " + dispSeq + "번 | " + e.status + " | QR:" + e.qr); });
+      ents.forEach((e, i) => {
+        const dispSeq = (e.lineId === "31" || e.lineId === "32") ? e.seq - 1 : e.seq;
+        r.push(`${i + 1}. [${e.orderDate}][${e.fullTime}] 오더:${e.orderTime} | ${e.lineId}라인 | ${e.itemId} | ${dispSeq}번 | ${e.status} | QR:${e.qr}`);
+      });
       return r.join("\n");
     }
-    
-    function downloadHistoryAsCsv() { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([buildCsvContent()],{type:"text/csv;charset=utf-8;"})); a.download=`이력_${getFormattedTimestamps().fullTime.replace(/[: ]/g,"")}.csv`; a.click(); }
-    function downloadHistoryAsTxt() { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([buildMessengerReportText()],{type:"text/plain;charset=utf-8;"})); a.download=`이력_${getFormattedTimestamps().fullTime.replace(/[: ]/g,"")}.txt`; a.click(); }
-    async function shareHistoryToMessenger() { if(navigator.share){try{await navigator.share({title:"스캔이력", text:buildMessengerReportText()});return;}catch(e){}} await copyHistoryForMessenger(); }
-    async function copyHistoryForMessenger() { const ta=document.createElement("textarea"); ta.value=buildMessengerReportText(); document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); showToast("복사 완료", "SUCCESS"); }
 
-    function onGenLineChange() { const l=LINES.find(x=>x.id===document.getElementById("gen-line").value), s=document.getElementById("gen-item"); s.innerHTML=l.items.map(i=>`<option value="${i}">${i}</option>`).join(""); populateQrGeneratorSeqOptions(); updateGeneratedQr(); }
+    function downloadHistoryAsCsv() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buildCsvContent()], { type: "text/csv;charset=utf-8;" })); a.download = `이력_${getFormattedTimestamps().fullTime.replace(/[: -]/g, "")}.csv`; a.click(); }
+    function downloadHistoryAsTxt() { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([buildMessengerReportText()], { type: "text/plain;charset=utf-8;" })); a.download = `이력_${getFormattedTimestamps().fullTime.replace(/[: -]/g, "")}.txt`; a.click(); }
+    async function shareHistoryToMessenger() { if (navigator.share) { try { await navigator.share({ title: "스캔이력", text: buildMessengerReportText() }); return; } catch (e) {} } await copyHistoryForMessenger(); }
+    async function copyHistoryForMessenger() { const ta = document.createElement("textarea"); ta.value = buildMessengerReportText(); document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); showToast("복사 완료", "SUCCESS"); }
+
+    // =====================================================================
+    // 🧾 QR 생성기 모달
+    // =====================================================================
+    function onGenLineChange() { const l = LINES.find(x => x.id === document.getElementById("gen-line").value), s = document.getElementById("gen-item"); s.innerHTML = l.items.map(i => `<option value="${i}">${i}</option>`).join(""); populateQrGeneratorSeqOptions(); updateGeneratedQr(); }
     function populateQrGeneratorSeqOptions() {
-      const sq=document.getElementById("gen-seq"), ml=getLineMax(document.getElementById("gen-line").value), isSp = (document.getElementById("gen-line").value === "31" || document.getElementById("gen-line").value === "32");
-      let h=""; for(let i=1;i<=ml;i++){ h+=`<option value="${i}">${isSp ? i - 1 : i}번</option>`; } sq.innerHTML=h;
+      const sq = document.getElementById("gen-seq"), ml = getLineMax(document.getElementById("gen-line").value), isSp = (document.getElementById("gen-line").value === "31" || document.getElementById("gen-line").value === "32");
+      let h = ""; for (let i = 1; i <= ml; i++) { h += `<option value="${i}">${isSp ? i - 1 : i}번</option>`; } sq.innerHTML = h;
     }
     function openQrGeneratorModal() {
-      if(state.currentLine)document.getElementById("gen-line").value=state.currentLine; onGenLineChange();
-      if(state.currentItem&&LINES.find(x=>x.id===state.currentLine).items.includes(state.currentItem)) document.getElementById("gen-item").value=state.currentItem;
-      if(state.currentLine&&state.currentItem) document.getElementById("gen-seq").value=String(Math.min(getLineMax(state.currentLine), (ensureRecordSlot(state.currentOrderTime,state.currentLine,state.currentItem,state.currentDayType).lastScannedSeq||0)+1));
-      document.getElementById("qr-generator-modal").classList.remove("hidden"); updateGeneratedQr();
+      if (state.currentLine) document.getElementById("gen-line").value = state.currentLine;
+      onGenLineChange();
+      if (state.currentItem && LINES.find(x => x.id === state.currentLine).items.includes(state.currentItem)) document.getElementById("gen-item").value = state.currentItem;
+      if (state.currentLine && state.currentItem) {
+        const lastSeq = peekRecordSlot(state.currentOrderTime, state.currentLine, state.currentItem, state.currentDayType).lastScannedSeq || 0;
+        document.getElementById("gen-seq").value = String(Math.min(getLineMax(state.currentLine), lastSeq + 1));
+      }
+      document.getElementById("qr-generator-modal").classList.remove("hidden");
+      updateGeneratedQr();
     }
     function closeQrGeneratorModal() { document.getElementById("qr-generator-modal").classList.add("hidden"); }
     function updateGeneratedQr() {
-      const l=document.getElementById("gen-line").value, i=document.getElementById("gen-item").value, s=document.getElementById("gen-seq").value, qr=buildExpectedQrString(l,i,s);
+      const l = document.getElementById("gen-line").value, i = document.getElementById("gen-item").value, s = document.getElementById("gen-seq").value, qr = buildExpectedQrString(l, i, parseInt(s, 10));
       const isSp = (l === "31" || l === "32"); const dispS = isSp ? parseInt(s, 10) - 1 : s;
-      document.getElementById("gen-card-title").textContent=`${l}라인 · ${i} · ${dispS}번`; document.getElementById("gen-qr-string").textContent=qr;
-      const h=document.getElementById("qrcode-canvas-holder"); h.innerHTML=""; if(typeof QRCode!=="undefined") new QRCode(h, {text:qr, width:150, height:150, colorDark:"#0f172a", colorLight:"#ffffff", correctLevel:QRCode.CorrectLevel.M});
+      document.getElementById("gen-card-title").textContent = `${l}라인 · ${i} · ${dispS}번`;
+      document.getElementById("gen-qr-string").textContent = qr;
+      const h = document.getElementById("qrcode-canvas-holder"); h.innerHTML = "";
+      if (typeof QRCode !== "undefined") new QRCode(h, { text: qr, width: 150, height: 150, colorDark: "#0f172a", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
     }
-    function stepGeneratedSeq(d) { const s=document.getElementById("gen-seq"), ml=getLineMax(document.getElementById("gen-line").value); let n=parseInt(s.value,10)+d; if(n<1)n=ml; if(n>ml)n=1; s.value=String(n); updateGeneratedQr(); }
+    function stepGeneratedSeq(d) { const s = document.getElementById("gen-seq"), ml = getLineMax(document.getElementById("gen-line").value); let n = parseInt(s.value, 10) + d; if (n < 1) n = ml; if (n > ml) n = 1; s.value = String(n); updateGeneratedQr(); }
 
+    // =====================================================================
+    // 🔐 전역 관리자 PIN (31/32라인 PASS용, 부분 동기화)
+    // =====================================================================
     let currentPinInput = "";
     let pinActionType = "PASS";
-    
-    function getAdminPin() {
-      return state.records["GLOBAL_ADMIN_PIN"] || "0000"; 
-    }
+
+    function getAdminPin() { return state.records["GLOBAL_ADMIN_PIN"] || "0000"; }
     function setAdminPin(pin) {
       state.records["GLOBAL_ADMIN_PIN"] = pin;
       saveStateToStorage();
-      broadcastStateSync();
+      syncRecordKey("GLOBAL_ADMIN_PIN");
     }
-    
+
     function openPinModal(actionType) {
       pinActionType = actionType;
       currentPinInput = "";
       document.getElementById("pin-display-text").textContent = "";
-      
+
       const t = document.getElementById("pin-modal-title");
       const d = document.getElementById("pin-modal-desc");
-      
-      if(actionType === "SET_VERIFY") {
-          t.textContent = "비밀번호 변경 (기존 번호 확인)";
-          t.className = "text-lg font-black text-cyan-400";
-          d.textContent = "현재 사용 중인 관리자 번호 4자리를 입력하세요. (마스터 2580)";
+
+      if (actionType === "SET_VERIFY") {
+        t.textContent = "비밀번호 변경 (기존 번호 확인)";
+        t.className = "text-lg font-black text-cyan-400";
+        d.textContent = "현재 사용 중인 관리자 번호 4자리를 입력하세요. (마스터 2580)";
       } else if (actionType === "SET_NEW") {
-          t.textContent = "새 비밀번호 설정";
-          t.className = "text-lg font-black text-emerald-400";
-          d.textContent = "앞으로 사용할 새 관리자 번호 4자리를 입력하세요.";
+        t.textContent = "새 비밀번호 설정";
+        t.className = "text-lg font-black text-emerald-400";
+        d.textContent = "앞으로 사용할 새 관리자 번호 4자리를 입력하세요.";
       } else {
-          t.textContent = "관리자 인증 (PASS)";
-          t.className = "text-lg font-black text-amber-400";
-          d.textContent = "수동 PASS 처리를 위해 비밀번호 4자리를 입력하세요.";
+        t.textContent = "관리자 인증 (PASS)";
+        t.className = "text-lg font-black text-amber-400";
+        d.textContent = "수동 PASS 처리를 위해 비밀번호 4자리를 입력하세요.";
       }
-      
       document.getElementById("pin-modal").classList.remove("hidden");
     }
-    
-    function closePinModal() {
-      document.getElementById("pin-modal").classList.add("hidden");
-    }
-    
-    function appendPin(num) {
-      if(currentPinInput.length < 4) {
-          currentPinInput += num;
-          document.getElementById("pin-display-text").textContent = currentPinInput.replace(/./g, '*');
-      }
-    }
-    
-    function clearPin() {
-      currentPinInput = currentPinInput.slice(0, -1);
-      document.getElementById("pin-display-text").textContent = currentPinInput.replace(/./g, '*');
-    }
-    
+
+    function closePinModal() { document.getElementById("pin-modal").classList.add("hidden"); }
+    function appendPin(num) { if (currentPinInput.length < 4) { currentPinInput += num; document.getElementById("pin-display-text").textContent = currentPinInput.replace(/./g, '*'); } }
+    function clearPin() { currentPinInput = currentPinInput.slice(0, -1); document.getElementById("pin-display-text").textContent = currentPinInput.replace(/./g, '*'); }
+
     function submitPin() {
-      if(currentPinInput.length !== 4) return showToast("4자리 숫자를 입력하세요.", "ERROR");
-      
-      if(pinActionType === "SET_VERIFY") {
-          if (currentPinInput === getAdminPin() || currentPinInput === "2580") {
-              showToast("확인되었습니다. 새 비밀번호를 입력하세요.", "SUCCESS");
-              openPinModal("SET_NEW");
-          } else {
-              showToast("기존 비밀번호가 틀렸습니다.", "ERROR");
-              currentPinInput = "";
-              document.getElementById("pin-display-text").textContent = "";
-          }
+      if (currentPinInput.length !== 4) return showToast("4자리 숫자를 입력하세요.", "ERROR");
+
+      if (pinActionType === "SET_VERIFY") {
+        if (currentPinInput === getAdminPin() || currentPinInput === "2580") {
+          showToast("확인되었습니다. 새 비밀번호를 입력하세요.", "SUCCESS");
+          openPinModal("SET_NEW");
+        } else {
+          showToast("기존 비밀번호가 틀렸습니다.", "ERROR");
+          currentPinInput = "";
+          document.getElementById("pin-display-text").textContent = "";
+        }
       } else if (pinActionType === "SET_NEW") {
-          setAdminPin(currentPinInput);
-          closePinModal();
-          showToast("새 관리자 번호가 전체 단말기에 저장되었습니다.", "SUCCESS");
+        setAdminPin(currentPinInput);
+        closePinModal();
+        showToast("새 관리자 번호가 전체 단말기에 저장되었습니다.", "SUCCESS");
       } else if (pinActionType === "PASS") {
-          if (currentPinInput === getAdminPin()) {
-              closePinModal();
-              executePassLogic(); 
-          } else {
-              showToast("비밀번호가 틀렸습니다.", "ERROR");
-              currentPinInput = "";
-              document.getElementById("pin-display-text").textContent = "";
-          }
+        if (currentPinInput === getAdminPin() || currentPinInput === "2580") {
+          closePinModal();
+          executePassLogic();
+        } else {
+          showToast("비밀번호가 틀렸습니다.", "ERROR");
+          currentPinInput = "";
+          document.getElementById("pin-display-text").textContent = "";
+        }
       }
     }
-    
+
     let seqClickCount = 0;
     let seqClickTimer = null;
     function handleSeqTripleClick() {
       const isSp = (state.currentLine === "31" || state.currentLine === "32");
-      if(!isSp) return; 
-      
+      if (!isSp) return;
       seqClickCount++;
-      if(seqClickCount === 3) {
-          seqClickCount = 0;
-          clearTimeout(seqClickTimer);
-          openPinModal("SET_VERIFY");
+      if (seqClickCount === 3) {
+        seqClickCount = 0;
+        clearTimeout(seqClickTimer);
+        openPinModal("SET_VERIFY");
       } else {
-          if(seqClickTimer) clearTimeout(seqClickTimer);
-          seqClickTimer = setTimeout(() => { seqClickCount = 0; }, 1000);
+        if (seqClickTimer) clearTimeout(seqClickTimer);
+        seqClickTimer = setTimeout(() => { seqClickCount = 0; }, 1000);
       }
     }
 
     function closeExitModal() { document.getElementById("exit-modal").classList.add("hidden"); }
-    function confirmExit() { window.opener=null; window.open('','_self'); window.close(); setTimeout(()=>history.back(), 100); }
+    function confirmExit() { window.opener = null; window.open('', '_self'); window.close(); setTimeout(() => history.back(), 100); }
 
-    setInterval(() => {
+    function updateLiveClock() {
       const clock = document.getElementById("home-live-clock");
-      if(clock) {
+      if (clock) {
         const d = new Date();
-        clock.textContent = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+        clock.textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
       }
-    }, 1000);
+    }
+    setInterval(updateLiveClock, 1000);
 
     function initApp() {
-      loadStateFromStorage(); 
-      populateHistoryFilterOptions(); 
-      setupExternalDongleScannerListener(); 
+      loadStateFromStorage();
+      populateHistoryFilterOptions();
+      setupExternalDongleScannerListener();
       startMidnightRolloverWatcher();
-      renderHomeScreen(); 
-      updateBottomButtonsContext(); 
+      updateLiveClock();
+      renderHomeScreen();
+      updateBottomButtonsContext();
       updateSyncHeaderUI();
       requestWakeLock();
-      
-      setTimeout(() => connectToFirebase(), 1000);
-      fetchMonitorPalletPlans(false);
-      setInterval(() => fetchMonitorPalletPlans(false), 30000);
-      window.addEventListener("online", () => { if (syncRole !== "CLOUD") connectToFirebase(); });
-      
+
+      setTimeout(() => connectToFirebase(false), 800);
+      window.addEventListener("online", () => {
+        if (syncRole !== "CLOUD") connectToFirebase(false);
+        else if (!isForcedOffline) flushDirtyKeys();
+      });
+
       history.pushState(null, null, location.href);
-      window.addEventListener('popstate', function(event) { history.pushState(null, null, location.href); document.getElementById("exit-modal").classList.remove("hidden"); });
+      window.addEventListener('popstate', function () {
+        history.pushState(null, null, location.href);
+        document.getElementById("exit-modal").classList.remove("hidden");
+      });
     }
     window.addEventListener("DOMContentLoaded", initApp);
   </script>
