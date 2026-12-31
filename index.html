@@ -440,13 +440,14 @@
         </div>
       </div>
 
-      <!-- ② 기존 스캔 기록 동기화 섹션 (paller-scanner) -->
+      <!-- ② 기존 스캔 기록 동기화 섹션 (paller-scanner · 익명 자동인증 + 저트래픽) -->
       <div class="bg-emerald-950/25 border border-emerald-500/40 rounded-2xl p-3.5 flex flex-col gap-2">
         <div class="flex items-center justify-between">
-          <span class="text-xs font-black text-emerald-300">② 스캔 기록 클라우드 (저트래픽)</span>
-          <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-[10px] font-black text-emerald-300">부분 동기화 ON</span>
+          <span class="text-xs font-black text-emerald-300">② 스캔 기록 클라우드 (보안+저트래픽)</span>
+          <span id="modal-primary-auth-badge" class="px-2 py-0.5 rounded-md bg-slate-800 text-[10px] font-black text-slate-300">인증 대기</span>
         </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed">스캔 이력은 기존 <code class="text-emerald-300">paller-scanner</code> DB에 변경 1건씩만 부분 저장합니다.</p>
+        <p class="text-[11px] text-slate-400 leading-relaxed">별도 로그인 없이 백그라운드 익명 인증 후 <code class="text-emerald-300">paller-scanner</code> DB에 변경 1건씩만 부분 저장합니다.</p>
+        <div id="sync-auth-info" class="text-[10px] font-mono text-slate-300 bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800">보안 인증: 확인 중...</div>
         <div id="sync-traffic-info" class="text-[10px] font-mono text-cyan-300 bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800">활성 슬롯: 0개 · 미전송 대기: 0건</div>
         <div class="flex gap-2 mt-1">
           <input id="cloud-room-input" type="text" value="5206" class="w-20 bg-slate-950 border border-slate-700 rounded-xl px-2 py-2 text-sm font-mono text-center text-white" readonly />
@@ -522,14 +523,19 @@
     };
 
     let db = null;
+    let primaryAuth = null;
     let monitorApp = null;
     let monitorDb = null;
     let monitorAuth = null;
 
     try {
       if (typeof firebase !== "undefined") {
-        firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
+        const primaryApp = firebase.initializeApp(firebaseConfig);
+        db = primaryApp.database();
+        primaryAuth = primaryApp.auth();
+        if (primaryAuth && firebase.auth && firebase.auth.Auth && firebase.auth.Auth.Persistence) {
+          primaryAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        }
 
         monitorApp = firebase.initializeApp(monitorFirebaseConfig, "monitorApp");
         monitorDb = monitorApp.database();
@@ -583,6 +589,9 @@
     let isForcedOffline = false;
     let isConnecting = false;
     let syncRole = "STANDALONE";
+    let primaryAuthStatus = "WAIT"; // "WAIT" | "AUTH" | "DISABLED" | "ERR"
+    let primaryAuthUid = "";
+    let primaryAuthReadyPromise = null;
 
     // 관제DB (seoyoncnf-seq-monitor) 읽기전용 상태 및 리스너 핸들
     let monitorUser = null;
@@ -1300,7 +1309,116 @@
     // =====================================================================
     // ☁️ 스캔DB(paller-scanner) 저트래픽 부분 동기화
     // =====================================================================
+    function updatePrimaryAuthUI() {
+      const badge = document.getElementById("modal-primary-auth-badge");
+      const info = document.getElementById("sync-auth-info");
+      if (primaryAuthStatus === "AUTH") {
+        const shortUid = primaryAuthUid ? primaryAuthUid.slice(0, 8) + "..." : "-";
+        if (badge) {
+          badge.textContent = "익명 인증됨";
+          badge.className = "px-2 py-0.5 rounded-md bg-emerald-500/20 text-[10px] font-black text-emerald-300";
+        }
+        if (info) {
+          info.textContent = `보안 인증: 익명 자동인증 완료 (UID: ${shortUid})`;
+          info.className = "text-[10px] font-mono text-emerald-300 bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-emerald-500/30";
+        }
+      } else if (primaryAuthStatus === "DISABLED") {
+        if (badge) {
+          badge.textContent = "익명인증 미설정";
+          badge.className = "px-2 py-0.5 rounded-md bg-amber-500/20 text-[10px] font-black text-amber-300";
+        }
+        if (info) {
+          info.textContent = "보안 인증: 콘솔 '익명 로그인' 미활성화 (기존 모드로 동작중)";
+          info.className = "text-[10px] font-mono text-amber-300 bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-amber-500/30";
+        }
+      } else if (primaryAuthStatus === "ERR") {
+        if (badge) {
+          badge.textContent = "인증 오류";
+          badge.className = "px-2 py-0.5 rounded-md bg-rose-500/20 text-[10px] font-black text-rose-300";
+        }
+        if (info) {
+          info.textContent = "보안 인증: 익명 로그인 실패 (네트워크 확인 후 재시도)";
+          info.className = "text-[10px] font-mono text-rose-300 bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-rose-500/30";
+        }
+      } else {
+        if (badge) {
+          badge.textContent = "인증 대기";
+          badge.className = "px-2 py-0.5 rounded-md bg-slate-800 text-[10px] font-black text-slate-300";
+        }
+        if (info) {
+          info.textContent = "보안 인증: 익명 세션 확인 중...";
+          info.className = "text-[10px] font-mono text-slate-300 bg-slate-950/80 rounded-lg px-2.5 py-1.5 border border-slate-800";
+        }
+      }
+    }
+
+    function initPrimaryAuthWatcher() {
+      if (!primaryAuth) {
+        primaryAuthStatus = "ERR";
+        primaryAuthReadyPromise = Promise.resolve(null);
+        updatePrimaryAuthUI();
+        return;
+      }
+      primaryAuthReadyPromise = new Promise((resolve) => {
+        let settled = false;
+        const fallbackTimer = setTimeout(() => {
+          if (!settled) { settled = true; resolve(primaryAuth.currentUser || null); }
+        }, 1800);
+
+        primaryAuth.onAuthStateChanged((user) => {
+          if (user) {
+            primaryAuthStatus = "AUTH";
+            primaryAuthUid = user.uid || "";
+          } else if (primaryAuthStatus === "AUTH") {
+            primaryAuthStatus = "WAIT";
+            primaryAuthUid = "";
+          }
+          updatePrimaryAuthUI();
+          if (!settled) {
+            settled = true;
+            clearTimeout(fallbackTimer);
+            resolve(user || null);
+          }
+        });
+      });
+    }
+
+    function ensurePrimaryAnonymousAuth() {
+      if (!primaryAuth) return Promise.resolve({ ok: false, fallback: true, code: "no-auth-module" });
+      const waitPromise = primaryAuthReadyPromise || Promise.resolve(primaryAuth.currentUser || null);
+      return waitPromise.then((restoredUser) => {
+        const current = restoredUser || primaryAuth.currentUser;
+        if (current) {
+          primaryAuthStatus = "AUTH";
+          primaryAuthUid = current.uid || "";
+          updatePrimaryAuthUI();
+          return { ok: true, uid: primaryAuthUid, fallback: false };
+        }
+        return primaryAuth.signInAnonymously().then((cred) => {
+          const u = (cred && cred.user) ? cred.user : primaryAuth.currentUser;
+          primaryAuthStatus = "AUTH";
+          primaryAuthUid = (u && u.uid) ? u.uid : "";
+          updatePrimaryAuthUI();
+          return { ok: true, uid: primaryAuthUid, fallback: false };
+        }).catch((err) => {
+          const code = (err && err.code) ? err.code : "unknown";
+          // 콘솔에서 아직 익명 로그인을 켜지 않았더라도 기존 열린 DB에서 현장이 멈추지 않도록 우회 허용
+          if (code === "auth/operation-not-allowed" || code === "auth/admin-restricted-operation") {
+            primaryAuthStatus = "DISABLED";
+            primaryAuthUid = "";
+            updatePrimaryAuthUI();
+            return { ok: false, fallback: true, code: code };
+          }
+          primaryAuthStatus = "ERR";
+          primaryAuthUid = "";
+          updatePrimaryAuthUI();
+          return { ok: false, fallback: false, code: code };
+        });
+      });
+    }
+
     function updateSyncModalInfo() {
+      updatePrimaryAuthUI();
       const el = document.getElementById("sync-traffic-info");
       if (!el) return;
       let activeSlots = 0;
@@ -1486,35 +1604,56 @@
       if (isConnecting) return;
       isConnecting = true;
 
-      const roomRef = db.ref('rooms/' + CLOUD_ROOM);
-      roomRef.child('token').once('value').then(snap => {
-        isConnecting = false;
-        const serverToken = snap.val();
-        if (!serverToken) {
-          const initialPayload = {};
-          for (const k in state.records) {
-            if (k === "GLOBAL_ADMIN_PIN") initialPayload[k] = state.records[k];
-            else if (isRecordActive(state.records[k])) initialPayload[k] = sanitizeRecordForUpload(state.records[k]);
-          }
-          roomRef.set({ token: SECRET_AUTH_TOKEN, records: initialPayload }).then(() => {
-            showToast("스캔 DB 방 생성(최초 업로드 완료)", "SUCCESS");
+      ensurePrimaryAnonymousAuth().then((authRes) => {
+        if (!authRes.ok && !authRes.fallback) {
+          isConnecting = false;
+          updateSyncHeaderUI();
+          if (isManual) showToast("스캔 DB 익명 인증 실패 (네트워크 확인)", "ERROR");
+          return;
+        }
+
+        const roomRef = db.ref('rooms/' + CLOUD_ROOM);
+        roomRef.child('token').once('value').then(snap => {
+          isConnecting = false;
+          const serverToken = snap.val();
+          if (!serverToken) {
+            const initialPayload = {};
+            for (const k in state.records) {
+              if (k === "GLOBAL_ADMIN_PIN") initialPayload[k] = state.records[k];
+              else if (isRecordActive(state.records[k])) initialPayload[k] = sanitizeRecordForUpload(state.records[k]);
+            }
+            roomRef.set({ token: SECRET_AUTH_TOKEN, records: initialPayload }).then(() => {
+              showToast("스캔 DB 방 생성(최초 업로드 완료)", "SUCCESS");
+              setupCloudListener(roomRef);
+              if (isManual) closeSyncModal();
+            }).catch(err => {
+              if (isManual) showToast("데이터 쓰기 오류: " + err.message, "ERROR");
+            });
+          } else if (serverToken === SECRET_AUTH_TOKEN) {
+            if (isManual) {
+              const authTag = primaryAuthStatus === "AUTH" ? "익명 보안 인증" : "일반 모드";
+              showToast(`스캔 DB에 연결되었습니다. (${authTag})`, "SUCCESS");
+            }
             setupCloudListener(roomRef);
             if (isManual) closeSyncModal();
-          }).catch(err => {
-            if (isManual) showToast("데이터 쓰기 오류: " + err.message, "ERROR");
-          });
-        } else if (serverToken === SECRET_AUTH_TOKEN) {
-          if (isManual) showToast("스캔 DB에 저트래픽 모드로 연결되었습니다.", "SUCCESS");
-          setupCloudListener(roomRef);
-          if (isManual) closeSyncModal();
-        } else {
-          showToast("보안 토큰 불일치! 인증에 실패했습니다.", "ERROR");
-          disconnectSyncSession();
-        }
-      }).catch(() => {
-        isConnecting = false;
-        updateSyncHeaderUI();
-        if (isManual) showToast("스캔 DB 연결 실패 (한도 초과 또는 네트워크 확인)", "ERROR");
+          } else {
+            showToast("보안 토큰 불일치! 인증에 실패했습니다.", "ERROR");
+            disconnectSyncSession();
+          }
+        }).catch((err) => {
+          isConnecting = false;
+          updateSyncHeaderUI();
+          const errStr = String((err && (err.code || err.message)) || "").toLowerCase();
+          if (errStr.includes("permission")) {
+            if (primaryAuthStatus === "DISABLED") {
+              showToast("스캔 DB 접근 차단됨: Firebase 콘솔에서 '익명 로그인'을 켜주세요.", "ERROR");
+            } else {
+              showToast("스캔 DB 권한 거부됨: 보안 규칙(rooms/5206)을 확인하세요.", "ERROR");
+            }
+          } else if (isManual) {
+            showToast("스캔 DB 연결 실패 (한도 초과 또는 네트워크 확인)", "ERROR");
+          }
+        });
       });
     }
 
@@ -2772,6 +2911,7 @@
       populateHistoryFilterOptions();
       setupExternalDongleScannerListener();
       startMidnightRolloverWatcher();
+      initPrimaryAuthWatcher();
       initMonitorAuthWatcher();
       updateLiveClock();
       renderHomeScreen();
